@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#202c33">
+    <meta name="application-name" content="NONE">
+    <title>NONE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { cairo: ['Cairo', 'sans-serif'] },
+                    colors: {
+                        wa: {
+                            green: '#00a884', greenHover: '#008f6f', darkBg: '#111b21',
+                            darkHeader: '#202c33', darkPanel: '#111b21', darkBubbleOut: '#005c4b',
+                            darkBubbleIn: '#202c33', darkText: '#e9edef', darkSubtext: '#8696a0',
+                            lightBg: '#ffffff', lightHeader: '#008069', lightBubbleOut: '#d9fdd3',
+                            lightBubbleIn: '#ffffff', lightChatBg: '#efeae2', blueCheck: '#53bdeb'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .chat-bg-dark {
+            background-color: #0b141a;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23182229' fill-opacity='0.6'%3E%3Ccircle cx='15' cy='15' r='3'/%3E%3Cpath d='M50 10l4 8h-8zM80 25c3 0 5 2 5 5s-2 5-5 5-5-2-5-5 2-5 5-5zM20 60h10v6H20zM65 55a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-35 28l8-4 4 8zM85 85h6v6h-6z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        .chat-bg-light {
+            background-color: #efeae2;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23d1c7b8' fill-opacity='0.45'%3E%3Ccircle cx='15' cy='15' r='3'/%3E%3Cpath d='M50 10l4 8h-8zM80 25c3 0 5 2 5 5s-2 5-5 5-5-2-5-5 2-5 5-5zM20 60h10v6H20zM65 55a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-35 28l8-4 4 8zM85 85h6v6h-6z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes typingBounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-4px); } }
+        .typing-dot { animation: typingBounce 1.4s infinite ease-in-out; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        .bubble-out::after { content: ''; position: absolute; top: 0; left: -7px; width: 0; height: 0; border-top: 8px solid #005c4b; border-left: 8px solid transparent; }
+        html:not(.dark) .bubble-out::after { border-top-color: #d9fdd3; }
+        .bubble-in::after { content: ''; position: absolute; top: 0; right: -7px; width: 0; height: 0; border-top: 8px solid #202c33; border-right: 8px solid transparent; }
+        html:not(.dark) .bubble-in::after { border-top-color: #ffffff; }
+        .tab-active { color: #00a884 !important; border-bottom: 3px solid #00a884; }
+        html:not(.dark) .tab-active { color: #ffffff !important; border-bottom: 3px solid #ffffff; }
+    </style>
+</head>
+<body class="bg-gray-900 flex items-center justify-center min-h-screen overflow-hidden">
+    <div id="app" class="relative w-full h-[100dvh] sm:max-w-[430px] sm:h-[90vh] sm:rounded-3xl sm:shadow-2xl overflow-hidden flex flex-col bg-wa-lightBg dark:bg-wa-darkBg text-gray-900 dark:text-wa-darkText transition-colors duration-200">
+
+        <!-- AUTH SCREEN -->
+        <div id="auth-screen" class="hidden absolute inset-0 z-50 flex flex-col justify-between bg-wa-lightBg dark:bg-wa-darkBg p-6 overflow-y-auto no-scrollbar">
+            <div class="flex flex-col items-center pt-6 pb-4">
+                <div class="w-20 h-20 rounded-3xl bg-wa-green flex items-center justify-center text-white text-3xl font-bold shadow-lg mb-4 tracking-wider">N</div>
+                <h1 class="text-2xl font-bold tracking-widest">NONE</h1>
+                <p id="auth-subtitle" class="text-xs text-gray-500 dark:text-wa-darkSubtext mt-1 text-center">مرحباً بك! أنشئ حسابك للبدء في المحادثة</p>
+            </div>
+
+            <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3.5 my-auto">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 dark:text-wa-darkSubtext mb-1.5">الاسم الثلاثي (يظهر للآخرين)</label>
+                    <input id="reg-name" type="text" required placeholder="مثال: إسلام محمد صلاح" class="w-full rounded-xl px-4 py-3 text-sm bg-gray-100 dark:bg-wa-darkHeader focus:outline-none focus:ring-2 focus:ring-wa-green">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 dark:text-wa-darkSubtext mb-1.5">رقم الهاتف</label>
+                    <input id="reg-identifier" type="tel" required placeholder="010xxxxxxxx" dir="ltr" class="w-full rounded-xl px-4 py-3 text-sm bg-gray-100 dark:bg-wa-darkHeader focus:outline-none focus:ring-2 focus:ring-wa-green">
+                </div>
+                <p id="reg-error" class="hidden text-xs text-red-500 font-semibold bg-red-500/10 px-3 py-2 rounded-xl text-center"></p>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-600 dark:text-wa-darkSubtext mb-2">اختر لون صورتك الشخصية</label>
+                    <div id="avatar-colors" class="flex items-center justify-between gap-2">
+                        <button type="button" onclick="selectAvatarColor('bg-emerald-600', this)" class="color-btn w-10 h-10 rounded-full bg-emerald-600 ring-2 ring-offset-2 ring-wa-green dark:ring-offset-wa-darkBg transition"></button>
+                        <button type="button" onclick="selectAvatarColor('bg-blue-600', this)" class="color-btn w-10 h-10 rounded-full bg-blue-600 opacity-75 hover:opacity-100 transition"></button>
+                        <button type="button" onclick="selectAvatarColor('bg-purple-600', this)" class="color-btn w-10 h-10 rounded-full bg-purple-600 opacity-75 hover:opacity-100 transition"></button>
+                        <button type="button" onclick="selectAvatarColor('bg-pink-600', this)" class="color-btn w-10 h-10 rounded-full bg-pink-600 opacity-75 hover:opacity-100 transition"></button>
+                        <button type="button" onclick="selectAvatarColor('bg-amber-600', this)" class="color-btn w-10 h-10 rounded-full bg-amber-600 opacity-75 hover:opacity-100 transition"></button>
+                        <button type="button" onclick="selectAvatarColor('bg-teal-600', this)" class="color-btn w-10 h-10 rounded-full bg-teal-600 opacity-75 hover:opacity-100 transition"></button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-wa-green hover:bg-wa-greenHover text-white font-bold text-sm shadow-md transition active:scale-[0.98] mt-2">إنشاء الحساب والدخول</button>
+                <button id="switch-to-login-btn" type="button" onclick="showLoginForm()" class="hidden w-full py-2 text-xs text-wa-green font-semibold hover:underline">العودة لتسجيل الدخول بحسابي المحفوظ</button>
+            </form>
+
+            <form id="otp-form" onsubmit="verifyOtpCode(event)" class="hidden space-y-4 my-auto text-center">
+                <div class="bg-gray-100 dark:bg-wa-darkHeader rounded-2xl p-5 border border-gray-200 dark:border-gray-700/50 space-y-2">
+                    <div class="w-12 h-12 rounded-2xl bg-wa-green/15 text-wa-green flex items-center justify-center text-xl mx-auto"><i class="fa-solid fa-message-sms"></i></div>
+                    <h2 class="font-bold text-base">تأكيد رقم الهاتف</h2>
+                    <p class="text-xs text-gray-500 dark:text-wa-darkSubtext">تم إرسال رمز التحقق إلى <span id="otp-phone-display" class="font-bold text-wa-green block mt-1" dir="ltr"></span></p>
+                </div>
+                <input id="otp-code-input" type="text" inputmode="numeric" maxlength="6" required placeholder="000000" dir="ltr" class="w-full rounded-xl px-4 py-3.5 text-lg font-bold tracking-[0.45em] text-center bg-gray-100 dark:bg-wa-darkHeader focus:outline-none focus:ring-2 focus:ring-wa-green">
+                <p id="otp-error" class="hidden text-xs text-red-500 font-semibold bg-red-500/10 px-3 py-2 rounded-xl text-center"></p>
+                <div id="otp-inbox-card" class="bg-emerald-500/10 border border-wa-green/40 rounded-2xl p-3 text-right space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-bold text-wa-green">
+                        <span><i class="fa-solid fa-bell ml-1"></i> رسالة تأكيد واردة (محاكاة)</span>
+                        <button type="button" onclick="fillOtpFromBanner()" class="underline">تعبئة الرمز</button>
+                    </div>
+                    <p id="otp-inbox-text" class="text-xs font-semibold" dir="ltr"></p>
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-wa-green hover:bg-wa-greenHover text-white font-bold text-sm shadow-md">تأكيد الرمز والدخول</button>
+                <div class="flex items-center justify-between text-xs pt-1">
+                    <button type="button" onclick="resendOtpCode()" class="text-wa-green font-semibold hover:underline">إعادة إرسال الرمز</button>
+                    <button type="button" onclick="backToRegisterForm()" class="text-gray-500 hover:underline">تعديل رقم الهاتف</button>
+                </div>
+            </form>
+
+            <div id="login-form" class="hidden space-y-4 my-auto">
+                <div class="bg-gray-100 dark:bg-wa-darkHeader rounded-2xl p-5 flex flex-col items-center text-center shadow-sm border border-gray-200 dark:border-gray-700/50">
+                    <div id="login-avatar" class="w-16 h-16 rounded-full bg-wa-green text-white text-2xl font-bold flex items-center justify-center shadow mb-3">أ</div>
+                    <h2 id="login-name" class="font-bold text-lg"></h2>
+                    <p id="login-identifier" class="text-xs text-gray-500 mt-0.5" dir="ltr"></p>
+                </div>
+                <button onclick="handleQuickLogin()" class="w-full py-3.5 rounded-xl bg-wa-green hover:bg-wa-greenHover text-white font-bold text-sm shadow-md">تسجيل الدخول مرة أخرى</button>
+                <button onclick="showRegisterForm(true)" class="w-full py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 text-xs font-semibold">إنشاء حساب جديد أو تبديل الحساب</button>
+            </div>
+
+            <div class="pt-6 text-center text-[11px] text-gray-400 select-none flex flex-col items-center gap-2">
+                <button type="button" onclick="openAdminAuthModal()" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-wa-green/40 text-wa-green hover:bg-wa-green/10 text-xs font-semibold transition">
+                    <i class="fa-solid fa-shield-halved"></i><span>أنا مشرف</span>
+                </button>
+                <span class="flex items-center gap-1"><i class="fa-solid fa-cloud text-[10px] text-wa-green"></i> متصل بقاعدة Firebase السحابية</span>
+                <span class="tracking-widest font-semibold">powered by <span class="text-wa-green">el ES</span> • Eslam mo salah</span>
+            </div>
+        </div>
+
+        <!-- MAIN SCREEN -->
+        <div id="main-screen" class="flex flex-col h-full w-full">
+            <header class="bg-wa-lightHeader dark:bg-wa-darkHeader text-white px-4 pt-3 pb-2 flex items-center justify-between shadow-sm z-20">
+                <h1 class="text-xl font-bold tracking-wider select-none flex items-center gap-2">
+                    <span>NONE</span>
+                    <span id="cloud-status-dot" title="حالة الاتصال بـ Firebase" class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                </h1>
+                <div class="flex items-center gap-4 text-lg">
+                    <button onclick="requestNotificationsPermission()" class="hover:opacity-80 p-1" title="تفعيل الإشعارات"><i class="fa-regular fa-bell"></i></button>
+                    <button onclick="toggleSearch()" class="hover:opacity-80 p-1" aria-label="بحث"><i class="fa-solid fa-magnifying-glass"></i></button>
+                    <button onclick="toggleMenu(event)" class="hover:opacity-80 p-1 relative" aria-label="القائمة"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+                </div>
+            </header>
+
+            <div id="dropdown-menu" class="hidden absolute top-14 left-3 bg-white dark:bg-[#233138] rounded-xl shadow-2xl py-2 w-52 z-50 border border-gray-100 dark:border-gray-700/50 text-sm">
+                <button onclick="openProfileModal(); closeMenu();" class="w-full text-right px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229] flex items-center justify-between"><span>الملف الشخصي</span><i class="fa-regular fa-user text-wa-green"></i></button>
+                <button onclick="openSettingsModal(); closeMenu();" class="w-full text-right px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229] flex items-center justify-between"><span>الإعدادات</span><i class="fa-solid fa-gear text-wa-green"></i></button>
+                <button onclick="toggleTheme()" class="w-full text-right px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229] flex items-center justify-between"><span id="theme-label">الوضع النهاري</span><i id="theme-icon" class="fa-regular fa-sun text-wa-green"></i></button>
+                <button onclick="openCreateGroupModal(); closeMenu();" class="w-full text-right px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229]">مجموعة جديدة</button>
+                <button onclick="openCreateCommunityModal(); closeMenu();" class="w-full text-right px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229]">مجتمع جديد</button>
+                <button onclick="openAdminAuthModal(); closeMenu();" class="w-full text-right px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229] text-wa-green flex items-center justify-between font-semibold"><span>أنا مشرف</span><i class="fa-solid fa-shield-halved"></i></button>
+                <button onclick="handleLogout()" class="w-full text-right px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229] text-red-500 flex items-center justify-between"><span>تسجيل الخروج</span><i class="fa-solid fa-right-from-bracket"></i></button>
+                <div class="border-t border-gray-200 dark:border-gray-700 mt-1 pt-2 px-4 pb-1 flex items-center justify-between text-xs text-gray-400"><span>الإصدار 1.4</span><span class="font-bold tracking-widest text-wa-green">el ES</span></div>
+            </div>
+
+            <div id="search-bar" class="hidden bg-wa-lightHeader dark:bg-wa-darkHeader px-3 pb-2.5 z-20">
+                <div class="flex items-center bg-white/15 dark:bg-[#111b21] rounded-full px-3 py-1.5 text-white">
+                    <button onclick="toggleSearch()" class="ml-2 text-sm"><i class="fa-solid fa-arrow-right"></i></button>
+                    <input id="search-input" oninput="filterChats()" type="text" placeholder="بحث في NONE..." class="bg-transparent w-full text-sm focus:outline-none placeholder-gray-300 dark:placeholder-gray-500">
+                </div>
+            </div>
+
+            <nav class="bg-wa-lightHeader dark:bg-wa-darkHeader text-white/75 dark:text-wa-darkSubtext flex text-sm font-semibold shadow-md z-10">
+                <button onclick="switchTab('chats')" id="tab-chats" class="flex-1 py-3 flex items-center justify-center gap-1.5 tab-active transition">
+                    <span>الدردشات</span>
+                    <span id="total-unread-badge" class="hidden bg-white dark:bg-wa-green text-wa-lightHeader dark:text-wa-darkBg text-[11px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+                <button onclick="switchTab('status')" id="tab-status" class="flex-1 py-3 flex items-center justify-center gap-1.5 transition"><span>الحالة</span><span class="w-2 h-2 rounded-full bg-white/60 dark:bg-wa-green/70"></span></button>
+                <button onclick="switchTab('calls')" id="tab-calls" class="flex-1 py-3 flex items-center justify-center gap-1.5 transition"><span>المكالمات</span></button>
+            </nav>
+
+            <main class="flex-1 overflow-y-auto no-scrollbar relative pb-20">
+                <div id="view-chats" class="divide-y divide-gray-100 dark:divide-gray-800/60"></div>
+
+                <div id="view-status" class="hidden p-4 space-y-4">
+                    <div onclick="openCreateStatusModal()" class="flex items-center gap-3.5 cursor-pointer">
+                        <div class="relative">
+                            <div id="my-status-avatar" class="w-14 h-14 rounded-full bg-gradient-to-tr from-wa-green to-emerald-400 flex items-center justify-center text-white text-xl font-bold shadow">أ</div>
+                            <span class="absolute bottom-0 left-0 w-5 h-5 bg-wa-green border-2 border-white dark:border-wa-darkBg rounded-full flex items-center justify-center text-white text-xs"><i class="fa-solid fa-plus"></i></span>
+                        </div>
+                        <div class="flex-1"><h3 class="font-bold text-base">حالتي</h3><p class="text-xs text-gray-500 dark:text-wa-darkSubtext">انقر لإضافة تحديث للحالة</p></div>
+                    </div>
+                    <p class="text-xs font-semibold text-gray-500 dark:text-wa-darkSubtext pt-2">التحديثات الأخيرة</p>
+                    <div id="status-list" class="space-y-4"></div>
+                </div>
+
+                <div id="view-calls" class="hidden p-4 space-y-4">
+                    <div onclick="createAndJoinCallRoom(false)" class="flex items-center gap-3.5 cursor-pointer p-2 rounded-2xl hover:bg-gray-100 dark:hover:bg-[#182229] transition">
+                        <div class="w-12 h-12 rounded-full bg-wa-green flex items-center justify-center text-white text-lg shrink-0"><i class="fa-solid fa-link"></i></div>
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-bold text-sm">إنشاء رابط مكالمة</h3>
+                            <p class="text-xs text-gray-500 dark:text-wa-darkSubtext">ينشئ غرفة ويدخلك فيها فوراً مع إظهار الرابط للمشاركة (+10 أشخاص)</p>
+                        </div>
+                    </div>
+                    <div class="bg-gray-100 dark:bg-wa-darkHeader rounded-2xl p-3 space-y-2">
+                        <label class="block text-xs font-bold text-wa-green">الدخول عبر رابط مكالمة</label>
+                        <div class="flex gap-2">
+                            <input id="join-call-link-input" type="text" dir="ltr" placeholder="الصق رابط الغرفة أو كودها هنا..." class="flex-1 rounded-xl px-3 py-2 text-xs bg-white dark:bg-[#111b21] focus:outline-none focus:ring-2 focus:ring-wa-green">
+                            <button type="button" onclick="joinCallRoomFromInput()" class="px-4 py-2 rounded-xl bg-wa-green hover:bg-wa-greenHover text-white text-xs font-bold shrink-0">دخول</button>
+                        </div>
+                    </div>
+                    <p class="text-xs font-semibold text-gray-500 dark:text-wa-darkSubtext pt-2">الغرف والأخيرة</p>
+                    <div id="calls-list" class="space-y-3"></div>
+                </div>
+
+                <div class="py-5 text-center text-[11px] text-gray-400 select-none flex flex-col items-center gap-1">
+                    <span class="flex items-center gap-1"><i class="fa-solid fa-lock text-[10px] text-wa-green"></i> رسائلك الشخصية متزامنة عبر السحابة</span>
+                    <span class="tracking-widest font-semibold opacity-75">powered by <span class="text-wa-green">el ES</span></span>
+                </div>
+            </main>
+
+            <button id="fab-btn" onclick="handleFabClick()" class="absolute bottom-5 left-5 w-14 h-14 bg-wa-green hover:bg-wa-greenHover text-white rounded-2xl shadow-lg flex items-center justify-center text-xl transition transform active:scale-95 z-20">
+                <i id="fab-icon" class="fa-solid fa-comment-medical"></i>
+            </button>
+        </div>
+
+        <!-- CONVERSATION SCREEN -->
+        <div id="chat-screen" class="hidden absolute inset-0 flex flex-col z-30 bg-wa-lightChatBg dark:bg-[#0b141a]">
+            <header class="bg-wa-lightHeader dark:bg-wa-darkHeader text-white px-2 py-2 flex items-center gap-2 shadow-sm z-20">
+                <button onclick="closeChat()" class="p-2 rounded-full hover:bg-white/10 transition"><i class="fa-solid fa-arrow-right text-lg"></i></button>
+                <div id="chat-header-avatar" class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white shrink-0"></div>
+                <div class="flex-1 min-w-0 cursor-pointer" onclick="showChatInfoToast()">
+                    <h2 id="chat-header-name" class="font-bold text-base truncate leading-tight"></h2>
+                    <p id="chat-header-status" class="text-[11px] text-white/80 truncate">متصل الآن</p>
+                </div>
+                <div class="flex items-center gap-3 px-2 text-lg">
+                    <button onclick="startCallForActiveChat(true)" class="hover:opacity-80" title="مكالمة فيديو"><i class="fa-solid fa-video"></i></button>
+                    <button onclick="startCallForActiveChat(false)" class="hover:opacity-80" title="مكالمة صوتية"><i class="fa-solid fa-phone"></i></button>
+                    <button onclick="toggleChatMenu(event)" class="hover:opacity-80 relative" aria-label="خيارات الدردشة"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+                </div>
+            </header>
+
+            <div id="chat-dropdown-menu" class="hidden absolute top-14 left-3 bg-white dark:bg-[#233138] rounded-xl shadow-2xl py-2 w-56 z-50 border border-gray-100 dark:border-gray-700/50 text-sm">
+                <button type="button" onclick="openAddToGroupModal('contacts'); closeChatMenu();" class="w-full text-right px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229] flex items-center justify-between font-semibold text-wa-green"><span>إضافة شخص (شات ثلاثي)</span><i class="fa-solid fa-user-plus"></i></button>
+                <button type="button" onclick="openAddToGroupModal('qr'); closeChatMenu();" class="w-full text-right px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229] flex items-center justify-between font-semibold"><span>إضافة بالباركود (QR)</span><i class="fa-solid fa-qrcode text-wa-green"></i></button>
+                <button type="button" onclick="showChatInfoToast(); closeChatMenu();" class="w-full text-right px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229] flex items-center justify-between"><span>معلومات الدردشة</span><i class="fa-solid fa-circle-info text-gray-400"></i></button>
+                <button type="button" onclick="clearCurrentChatMessages(); closeChatMenu();" class="w-full text-right px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229] flex items-center justify-between text-red-500"><span>مسح المحادثة</span><i class="fa-solid fa-trash-can"></i></button>
+            </div>
+
+            <div id="messages-container" class="flex-1 overflow-y-auto no-scrollbar p-3 space-y-2 chat-bg-light dark:chat-bg-dark"></div>
+
+            <div id="typing-indicator" class="hidden px-4 pb-1.5 z-10">
+                <div class="inline-flex items-center gap-1.5 bg-wa-lightBubbleIn dark:bg-wa-darkBubbleIn px-3 py-2 rounded-xl shadow-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-wa-green typing-dot"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-wa-green typing-dot"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-wa-green typing-dot"></span>
+                </div>
+            </div>
+
+            <div class="bg-gray-100 dark:bg-wa-darkHeader px-2.5 py-2 flex items-center gap-2 z-20">
+                <button type="button" onclick="insertEmoji()" class="w-10 h-10 rounded-full text-gray-500 hover:bg-black/5 flex items-center justify-center text-xl"><i class="fa-regular fa-face-smile"></i></button>
+                <input id="message-input" type="text" onkeydown="if(event.key==='Enter') sendMessage()" placeholder="اكتب رسالة..." class="flex-1 rounded-full px-4 py-2.5 text-sm bg-white dark:bg-[#111b21] focus:outline-none focus:ring-2 focus:ring-wa-green">
+                <button type="button" onclick="sendMessage()" class="w-11 h-11 rounded-full bg-wa-green hover:bg-wa-greenHover text-white flex items-center justify-center text-base shadow"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+        </div>
+
+        <!-- CALL MODAL (WEBRTC) -->
+                <div id="room-call-modal" class="hidden fixed inset-0 z-[10035] bg-[#0b141a] text-white flex flex-col justify-between p-3.5">
+            <div class="bg-[#182229] rounded-2xl p-3 space-y-2 border border-white/10">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-[11px] text-emerald-300 font-semibold">غرفة مكالمة جماعية • <span id="room-participant-count">1</span> متصل</p>
+                        <h3 id="room-title-label" class="text-sm font-bold truncate"></h3>
+                    </div>
+                    <button type="button" onclick="copyRoomLink()" class="px-3 py-1.5 rounded-xl bg-wa-green text-white text-xs font-bold shrink-0">
+                        <i class="fa-solid fa-copy ml-1"></i>نسخ الرابط
+                    </button>
+                </div>
+                <div class="flex items-center gap-2 bg-[#0b141a] rounded-xl px-2.5 py-1.5 border border-white/10">
+                    <i class="fa-solid fa-link text-wa-green text-xs shrink-0"></i>
+                    <input id="room-link-display" type="text" readonly dir="ltr" class="bg-transparent text-[11px] text-gray-200 w-full focus:outline-none select-all">
+                </div>
+            </div>
+
+            <div id="room-participants-grid" class="flex-1 my-3 grid gap-2 auto-rows-fr overflow-y-auto no-scrollbar"></div>
+
+            <div class="flex items-center justify-center gap-3 pb-1">
+                <button type="button" id="room-mute-btn" onclick="toggleRoomMute()" class="p-3.5 rounded-full bg-white/15 text-white text-base"><i class="fa-solid fa-microphone"></i></button>
+                <button type="button" id="room-cam-btn" onclick="toggleRoomCam()" class="p-3.5 rounded-full bg-white/15 text-white text-base"><i class="fa-solid fa-video"></i></button>
+                <button type="button" onclick="leaveCallRoom()" class="px-5 py-3.5 rounded-full bg-red-600 text-white text-sm font-bold flex items-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-phone-slash"></i><span>مغادرة</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="call-modal" class="hidden fixed inset-0 z-[10030] bg-[#0b141a] text-white flex flex-col justify-between p-5">
+            <div class="text-center pt-4">
+                <p id="call-state-label" class="text-xs text-emerald-300 font-semibold">جاري الاتصال...</p>
+                <h3 id="call-peer-name" class="text-xl font-bold mt-1">مستخدم</h3>
+                <p id="call-timer" class="text-xs text-gray-400 mt-1" dir="ltr">00:00</p>
+            </div>
+            <div class="relative flex-1 my-4 rounded-3xl overflow-hidden bg-[#182229] flex items-center justify-center">
+                <video id="remote-video" autoplay playsinline class="w-full h-full object-cover"></video>
+                <video id="local-video" autoplay playsinline muted class="w-28 h-36 object-cover rounded-2xl border-2 border-wa-green absolute bottom-4 left-4 bg-black"></video>
+                <div id="call-avatar-fallback" class="w-24 h-24 rounded-full bg-wa-green text-white text-4xl font-bold flex items-center justify-center">N</div>
+            </div>
+            <div id="call-incoming-actions" class="hidden flex items-center justify-center gap-6 pb-4">
+                <button onclick="acceptIncomingCall()" class="w-16 h-16 rounded-full bg-emerald-500 text-white text-2xl shadow-lg"><i class="fa-solid fa-phone"></i></button>
+                <button onclick="rejectIncomingCall()" class="w-16 h-16 rounded-full bg-red-600 text-white text-2xl shadow-lg"><i class="fa-solid fa-phone-slash"></i></button>
+            </div>
+            <div id="call-active-actions" class="flex items-center justify-center gap-5 pb-4">
+                <button onclick="toggleMuteCall()" id="mute-btn" class="p-3.5 rounded-full bg-white/15 text-white text-lg"><i class="fa-solid fa-microphone"></i></button>
+                <button onclick="toggleCamCall()" id="cam-btn" class="p-3.5 rounded-full bg-white/15 text-white text-lg"><i class="fa-solid fa-video"></i></button>
+                <button onclick="endCall(true)" class="p-4 rounded-full bg-red-600 text-white text-xl shadow-lg"><i class="fa-solid fa-phone-slash"></i></button>
+            </div>
+        </div>
+
+        <!-- ALL ORIGINAL MODALS -->
+        <div id="add-trio-modal" onclick="if(event.target===this) closeAddToGroupModal()" class="hidden fixed inset-0 z-[10004] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-wa-darkHeader w-full max-w-sm rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
+                <div class="bg-wa-lightHeader dark:bg-[#182229] text-white px-4 py-3.5 flex items-center justify-between">
+                    <h3 class="font-bold text-sm">إضافة شخص للشات (محادثة ثلاثية)</h3>
+                    <button type="button" onclick="closeAddToGroupModal()"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <div class="flex border-b border-gray-200 dark:border-gray-700/60 text-xs font-bold">
+                    <button type="button" id="trio-tab-contacts" onclick="switchTrioTab('contacts')" class="flex-1 py-3 border-b-2 border-wa-green text-wa-green">من جهات الاتصال</button>
+                    <button type="button" id="trio-tab-qr" onclick="switchTrioTab('qr')" class="flex-1 py-3 border-b-2 border-transparent text-gray-500">إضافة بالباركود</button>
+                </div>
+                <div class="p-4 overflow-y-auto no-scrollbar space-y-3">
+                    <div id="trio-panel-contacts" class="space-y-2"></div>
+                    <div id="trio-panel-qr" class="hidden space-y-3">
+                        <div id="trio-qr-reader" class="w-full rounded-xl overflow-hidden bg-black"></div>
+                        <textarea id="trio-qr-input" rows="2" placeholder="NONE|id|name|phone|color" dir="ltr" class="w-full rounded-xl p-2 text-xs bg-gray-100 dark:bg-[#111b21]"></textarea>
+                        <button type="button" onclick="handleTrioManualQr()" class="w-full py-2.5 rounded-xl bg-wa-green text-white font-bold text-xs">إنشاء الشات الثلاثي</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="profile-modal" onclick="if(event.target===this) closeProfileModal()" class="hidden fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-wa-darkHeader w-full max-w-xs rounded-2xl p-5 shadow-2xl relative">
+                <button type="button" onclick="closeProfileModal()" class="absolute top-3 left-3 text-gray-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <h3 class="font-bold text-base text-center mb-4">الملف الشخصي</h3>
+                <div class="flex flex-col items-center mb-4">
+                    <div id="profile-avatar" class="w-20 h-20 rounded-full bg-wa-green text-white text-3xl font-bold flex items-center justify-center shadow-md"></div>
+                    <p id="profile-identifier" class="text-xs text-gray-500 mt-2" dir="ltr"></p>
+                    <button type="button" onclick="openQrModal('my')" class="mt-2.5 px-4 py-1.5 rounded-full bg-wa-green/15 text-wa-green text-xs font-bold"><i class="fa-solid fa-qrcode ml-1"></i>عرض الباركود الخاص بي</button>
+                </div>
+                <form onsubmit="saveProfileChanges(event)" class="space-y-3">
+                    <input id="profile-name-input" type="text" required class="w-full rounded-xl px-3 py-2 text-sm bg-gray-100 dark:bg-[#111b21]">
+                    <input id="profile-about-input" type="text" class="w-full rounded-xl px-3 py-2 text-sm bg-gray-100 dark:bg-[#111b21]">
+                    <button type="submit" class="w-full py-2.5 text-sm rounded-xl bg-wa-green text-white font-bold">حفظ التغييرات</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="settings-modal" onclick="if(event.target===this) closeSettingsModal()" class="hidden fixed inset-0 z-[9999] bg-black/65 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-wa-darkHeader w-full max-w-sm rounded-3xl p-5 shadow-2xl relative max-h-[90dvh] overflow-y-auto no-scrollbar">
+                <button type="button" onclick="closeSettingsModal()" class="absolute top-3.5 left-3.5 text-gray-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <h3 class="font-bold text-base text-center mb-4">الإعدادات</h3>
+                <div class="flex flex-col items-center mb-4">
+                    <div class="relative">
+                        <div id="settings-avatar-preview" class="w-24 h-24 rounded-full bg-wa-green text-white text-3xl font-bold flex items-center justify-center shadow-md overflow-hidden"></div>
+                        <label for="settings-photo-input" class="absolute bottom-0 left-0 w-8 h-8 rounded-full bg-wa-green text-white flex items-center justify-center cursor-pointer"><i class="fa-solid fa-camera text-xs"></i></label>
+                        <input id="settings-photo-input" type="file" accept="image/*" onchange="handleSettingsPhotoUpload(event)" class="hidden">
+                    </div>
+                    <button type="button" onclick="removeSettingsPhoto()" class="mt-1.5 text-[11px] text-red-500 font-semibold">إزالة الصورة</button>
+                </div>
+                <form onsubmit="saveSettingsChanges(event)" class="space-y-3">
+                    <input id="settings-name-input" type="text" required class="w-full rounded-xl px-3 py-2.5 text-sm bg-gray-100 dark:bg-[#111b21]">
+                    <input id="settings-about-input" type="text" class="w-full rounded-xl px-3 py-2.5 text-sm bg-gray-100 dark:bg-[#111b21]">
+                    <input id="settings-phone-locked" type="text" readonly disabled dir="ltr" class="w-full rounded-xl px-3 py-2.5 text-sm bg-gray-200 dark:bg-[#0b141a] text-gray-500">
+                    <button type="submit" class="w-full py-3 text-sm rounded-xl bg-wa-green text-white font-bold">حفظ الإعدادات</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="new-chat-modal" class="hidden fixed inset-0 bg-black/60 z-[9998] flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-wa-darkHeader w-full max-w-xs rounded-2xl p-5 shadow-2xl">
+                <h3 class="font-bold text-base mb-3">جهة اتصال جديدة (خاصة بحسابك)</h3>
+                <div class="space-y-2.5 mb-4">
+                    <input id="new-contact-name" type="text" placeholder="الاسم المسجل على NONE" class="w-full rounded-xl px-3 py-2 text-sm bg-gray-100 dark:bg-[#111b21]">
+                    <input id="new-contact-phone" type="text" placeholder="رقم الهاتف المسجل (مطلوب)" dir="ltr" class="w-full rounded-xl px-3 py-2 text-sm bg-gray-100 dark:bg-[#111b21]">
+                    <input id="new-contact-peer-id" type="text" placeholder="معرّف المستخدم على NONE (مطلوب أو رقم الهاتف)" dir="ltr" class="w-full rounded-xl px-3 py-2 text-xs bg-gray-100 dark:bg-[#111b21]">
+                    <p id="new-contact-error" class="hidden text-[11px] text-red-500 font-semibold bg-red-500/10 px-2.5 py-1.5 rounded-xl text-center"></p>
+                </div>
+                <div class="flex gap-2 justify-end">
+                    <button type="button" onclick="closeNewChatModal()" class="px-3 py-2 text-xs text-gray-500">إلغاء</button>
+                    <button type="button" onclick="createNewChat()" class="px-4 py-2 text-xs rounded-xl bg-wa-green text-white font-bold">حفظ وبدء المحادثة</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="select-contact-screen" class="hidden absolute inset-0 z-30 flex flex-col bg-wa-lightBg dark:bg-wa-darkBg">
+            <header class="bg-wa-lightHeader dark:bg-wa-darkHeader text-white px-2 py-2 flex items-center gap-2 shadow-sm">
+                <button type="button" onclick="closeSelectContactScreen()" class="p-2 rounded-full hover:bg-white/10"><i class="fa-solid fa-arrow-right text-lg"></i></button>
+                <div class="flex-1"><h2 class="font-bold text-base">تحديد جهة اتصال</h2><p id="contacts-count-label" class="text-[11px] text-white/80">0 جهات اتصال</p></div>
+            </header>
+            <div class="flex-1 overflow-y-auto no-scrollbar">
+                <button type="button" onclick="openCreateGroupModal()" class="w-full flex items-center gap-3.5 px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229] text-right"><div class="w-11 h-11 rounded-full bg-wa-green text-white flex items-center justify-center"><i class="fa-solid fa-users"></i></div><span class="font-bold text-sm">مجموعة جديدة</span></button>
+                <button type="button" onclick="openNewChatModal()" class="w-full flex items-center gap-3.5 px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229] text-right"><div class="w-11 h-11 rounded-full bg-wa-green text-white flex items-center justify-center"><i class="fa-solid fa-user-plus"></i></div><span class="flex-1 font-bold text-sm">جهة اتصال جديدة</span><span onclick="event.stopPropagation(); openQrModal('scan')" class="p-2 text-wa-green"><i class="fa-solid fa-qrcode text-lg"></i></span></button>
+                <button type="button" onclick="openCreateCommunityModal()" class="w-full flex items-center gap-3.5 px-4 py-3 hover:bg-gray-100 dark:hover:bg-[#182229] text-right"><div class="w-11 h-11 rounded-full bg-wa-green text-white flex items-center justify-center"><i class="fa-solid fa-people-group"></i></div><span class="font-bold text-sm">مجتمع جديد</span></button>
+                <div id="contacts-on-none-list" class="divide-y divide-gray-100 dark:divide-gray-800/60"></div>
+            </div>
+        </div>
+
+        <div id="group-modal" onclick="if(event.target===this) closeGroupModal()" class="hidden fixed inset-0 bg-black/65 z-[9999] flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-wa-darkHeader w-full max-w-sm rounded-3xl p-5 shadow-2xl">
+                <h3 id="group-modal-title" class="font-bold text-base mb-3">إنشاء مجموعة</h3>
+                <form onsubmit="handleCreateGroupOrCommunity(event)" class="space-y-3">
+                    <input id="group-name-input" type="text" required placeholder="الاسم" class="w-full rounded-xl px-3 py-2.5 text-sm bg-gray-100 dark:bg-[#111b21]">
+                    <div id="group-desc-wrap" class="hidden"><textarea id="group-desc-input" rows="2" placeholder="الوصف" class="w-full rounded-xl px-3 py-2 text-xs bg-gray-100 dark:bg-[#111b21]"></textarea></div>
+                    <div id="group-members-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+                    <button id="group-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-wa-green text-white font-bold text-sm">إنشاء</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="status-modal" onclick="closeStatusModal()" class="hidden absolute inset-0 bg-black z-50 flex flex-col justify-between p-4 text-white">
+            <div class="flex items-center justify-between"><div class="flex items-center gap-3"><div id="status-modal-avatar" class="w-10 h-10 rounded-full flex items-center justify-center font-bold"></div><div><h4 id="status-modal-name" class="font-bold text-sm"></h4><p id="status-modal-time" class="text-[11px] text-white/70"></p></div></div><button type="button" class="text-xl"><i class="fa-solid fa-xmark"></i></button></div>
+            <div class="flex-1 flex flex-col items-center justify-center gap-4 px-4 overflow-y-auto">
+                <img id="status-modal-image" src="" class="hidden max-h-[60dvh] w-full object-contain rounded-2xl">
+                <div id="status-modal-content" class="text-center text-2xl font-bold px-2"></div>
+            </div>
+        </div>
+
+        <div id="qr-modal" onclick="if(event.target===this) closeQrModal()" class="hidden fixed inset-0 z-[10002] bg-black/75 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-wa-darkHeader w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl">
+                <div class="bg-wa-lightHeader dark:bg-[#182229] text-white px-4 py-3 flex items-center justify-between"><h3 class="font-bold text-base">رمزي (الباركود)</h3><button type="button" onclick="closeQrModal()"><i class="fa-solid fa-xmark text-lg"></i></button></div>
+                <div class="flex border-b border-gray-200 dark:border-gray-700/60 text-xs font-bold">
+                    <button type="button" id="qr-tab-my" onclick="switchQrTab('my')" class="flex-1 py-3 border-b-2 border-wa-green text-wa-green">الرمز الخاص بي</button>
+                    <button type="button" id="qr-tab-scan" onclick="switchQrTab('scan')" class="flex-1 py-3 border-b-2 border-transparent text-gray-500">مسح رمز QR</button>
+                </div>
+                <div class="p-5 space-y-3 text-center">
+                    <div id="qr-panel-my" class="space-y-3">
+                        <h4 id="qr-user-name" class="font-bold"></h4>
+                        <p id="qr-user-phone" class="text-xs text-gray-500" dir="ltr"></p>
+                        <div class="bg-white p-3 rounded-2xl inline-block"><div id="my-qr-code"></div></div>
+                        <p id="qr-user-id-label" class="text-[10px] text-gray-400 break-all" dir="ltr"></p>
+                        <button type="button" onclick="copyMyInviteCode()" class="w-full py-2.5 rounded-xl bg-wa-green text-white font-bold text-xs">نسخ كود الدعوة</button>
+                    </div>
+                    <div id="qr-panel-scan" class="hidden space-y-3">
+                        <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-black"></div>
+                        <textarea id="qr-manual-input" rows="2" placeholder="NONE|id|name|phone|color" dir="ltr" class="w-full rounded-xl p-2 text-xs bg-gray-100 dark:bg-[#111b21]"></textarea>
+                        <button type="button" onclick="handleManualQrSubmit()" class="w-full py-2.5 rounded-xl bg-wa-green text-white font-bold text-xs">إضافة ومراسلة</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="admin-auth-modal" onclick="if(event.target===this) closeAdminAuthModal()" class="hidden fixed inset-0 z-[10000] bg-black/70 flex items-center justify-center p-4">
+            <form onsubmit="verifyAdminPassword(event)" class="bg-white dark:bg-wa-darkHeader w-full max-w-xs rounded-2xl p-6 space-y-3">
+                <h3 class="font-bold text-lg text-center">دخول المشرف</h3>
+                <input id="admin-password-input" type="password" placeholder="كلمة السر" dir="ltr" class="w-full rounded-xl px-4 py-3 text-sm bg-gray-100 dark:bg-[#111b21] text-center">
+                <p id="admin-auth-error" class="hidden text-xs text-red-500 text-center">كلمة السر غير صحيحة</p>
+                <button type="submit" class="w-full py-3 rounded-xl bg-wa-green text-white font-bold text-sm">دخول</button>
+            </form>
+        </div>
+
+        <div id="admin-panel" class="hidden fixed inset-0 z-[10001] bg-wa-lightBg dark:bg-wa-darkBg flex flex-col overflow-hidden">
+            <header class="bg-wa-lightHeader dark:bg-wa-darkHeader text-white px-4 py-3.5 flex items-center justify-between">
+                <h2 class="font-bold text-base">لوحة تحكم المشرف</h2>
+                <button type="button" onclick="closeAdminPanel()" class="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-semibold">خروج</button>
+            </header>
+            <div class="flex-1 overflow-y-auto p-4 space-y-3 max-w-md w-full mx-auto">
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="bg-gray-100 dark:bg-wa-darkHeader rounded-2xl p-3 text-center"><p class="text-xs text-gray-500">الحسابات</p><p id="admin-stat-users" class="text-xl font-bold text-wa-green">0</p></div>
+                    <div class="bg-gray-100 dark:bg-wa-darkHeader rounded-2xl p-3 text-center"><p class="text-xs text-gray-500">المحادثات</p><p id="admin-stat-chats" class="text-xl font-bold text-wa-green">0</p></div>
+                    <div class="bg-gray-100 dark:bg-wa-darkHeader rounded-2xl p-3 text-center"><p class="text-xs text-gray-500">الرسائل</p><p id="admin-stat-messages" class="text-xl font-bold text-wa-green">0</p></div>
+                </div>
+                <div class="bg-gray-100 dark:bg-wa-darkHeader rounded-2xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold text-wa-green">الحسابات المسجلة (اضغط على حساب لعرض شاتاته)</p>
+                        <button type="button" onclick="adminLoadRegisteredUsers()" class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-[#111b21] text-[11px] font-bold">تحديث</button>
+                    </div>
+                    <div id="admin-users-list" class="space-y-2 text-xs max-h-56 overflow-y-auto no-scrollbar">
+                        <p class="text-gray-400 text-center py-2">جاري تحميل الحسابات...</p>
+                    </div>
+                    <div id="admin-selected-user-chats" class="hidden space-y-2 pt-2 border-t border-gray-200/70 dark:border-gray-700/60">
+                        <div class="flex items-center justify-between gap-2">
+                            <p id="admin-selected-user-title" class="text-xs font-bold text-emerald-500 truncate"></p>
+                            <button type="button" onclick="adminCloseSelectedUserChats()" class="text-[11px] text-gray-400 hover:text-white">إغلاق</button>
+                        </div>
+                        <div id="admin-user-chats-list" class="space-y-2 max-h-72 overflow-y-auto no-scrollbar"></div>
+                    </div>
+                </div>
+                <div class="bg-gray-100 dark:bg-wa-darkHeader rounded-2xl p-3 space-y-2">
+                    <p class="text-xs font-bold text-wa-green">طلب بث كاميرا حساب (بموافقة المستخدم)</p>
+                    <input id="admin-target-key" type="text" placeholder="معرّف الحساب المستهدف" dir="ltr" class="w-full rounded-xl px-3 py-2 text-xs bg-white dark:bg-[#111b21]">
+                    <button type="button" onclick="adminRequestCamera()" class="w-full py-2 rounded-xl bg-wa-green text-white text-xs font-bold">إرسال طلب الكاميرا</button>
+                    <video id="admin-camera-preview" autoplay playsinline class="w-full h-44 bg-black rounded-xl object-cover"></video>
+                    <p id="admin-cam-status" class="text-[11px] text-gray-400 text-center">في انتظار الطلب...</p>
+                </div>
+                <div class="bg-gray-100 dark:bg-wa-darkHeader rounded-2xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold text-wa-green">غرف المكالمات النشطة (تحكم المشرف)</p>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="adminLoadCallRooms()" class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-[#111b21] text-[11px] font-bold">تحديث</button>
+                            <button type="button" onclick="adminDeleteAllCallRooms()" class="px-2.5 py-1 rounded-lg bg-red-600 text-white text-[11px] font-bold">مسح الكل</button>
+                        </div>
+                    </div>
+                    <div id="admin-rooms-list" class="space-y-2 text-xs">
+                        <p class="text-gray-400 text-center py-2">اضغط تحديث لعرض الغرف</p>
+                    </div>
+                </div>
+                <button type="button" onclick="adminDeleteAllMessages()" class="w-full py-3 rounded-2xl bg-red-600 text-white font-bold text-sm">مسح جميع الرسائل</button>
+                <button type="button" onclick="adminRestoreDefaultChats()" class="w-full py-3 rounded-2xl bg-amber-500/20 text-amber-500 font-bold text-sm">إعادة تحميل الرسائل التجريبية</button>
+                <button type="button" onclick="adminResetFullApp()" class="w-full py-3 rounded-2xl bg-gray-200 dark:bg-[#233138] font-bold text-sm">تصفير بيانات التطبيق</button>
+            </div>
+        </div>
+
+                        <div id="create-status-modal" onclick="if(event.target===this) closeCreateStatusModal()" class="hidden fixed inset-0 z-[10026] bg-black/70 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-wa-darkHeader w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-base">إضافة حالة جديدة (تختفي بعد ساعتين)</h3>
+                    <button type="button" onclick="closeCreateStatusModal()" class="text-gray-400"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <textarea id="status-text-input" rows="3" placeholder="اكتب حالتك..." class="w-full rounded-xl p-3 text-sm bg-gray-100 dark:bg-[#111b21] focus:outline-none focus:ring-2 focus:ring-wa-green"></textarea>
+                <div class="flex items-center gap-2">
+                    <label for="status-photo-input" class="flex-1 py-2.5 px-3 rounded-xl bg-gray-100 dark:bg-[#111b21] text-xs font-bold text-center cursor-pointer hover:opacity-90">
+                        <i class="fa-solid fa-camera ml-1 text-wa-green"></i><span>تصوير / اختيار صورة</span>
+                    </label>
+                    <input id="status-photo-input" type="file" accept="image/*" capture="environment" onchange="handleStatusPhotoChange(event)" class="hidden">
+                    <button type="button" onclick="clearStatusPhotoDraft()" class="px-3 py-2.5 rounded-xl bg-red-500/10 text-red-500 text-xs font-bold">إزالة الصورة</button>
+                </div>
+                <div id="status-photo-preview-wrap" class="hidden rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700 max-h-44">
+                    <img id="status-photo-preview" src="" class="w-full h-44 object-cover">
+                </div>
+                <button type="button" onclick="publishStatus()" class="w-full py-3 rounded-xl bg-wa-green hover:bg-wa-greenHover text-white font-bold text-sm">نشر الحالة (ساعتان)</button>
+            </div>
+        </div>
+
+        <div id="chat-longpress-modal" onclick="if(event.target===this) closeChatLongPressModal()" class="hidden fixed inset-0 z-[10025] bg-black/65 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-wa-darkHeader w-full max-w-xs rounded-2xl p-4 shadow-2xl space-y-3">
+                <div class="text-center">
+                    <p class="text-xs text-gray-500 dark:text-wa-darkSubtext">خيارات المحادثة</p>
+                    <h3 id="longpress-chat-name" class="font-bold text-base mt-0.5 truncate"></h3>
+                </div>
+                <button type="button" onclick="confirmDeleteChatFromList()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-trash-can"></i><span>مسح الشات</span>
+                </button>
+                <button type="button" onclick="closeChatLongPressModal()" class="w-full py-2.5 rounded-xl bg-gray-100 dark:bg-[#111b21] text-xs font-semibold">إلغاء</button>
+            </div>
+        </div>
+
+        <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 bg-[#233138] text-white text-xs px-4 py-2.5 rounded-full z-[10040]"></div>
+        <div id="sms-banner" onclick="fillOtpFromBanner()" class="hidden fixed top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-[390px] bg-[#182229] text-white rounded-2xl p-3.5 shadow-2xl border border-wa-green/50 z-[10050] cursor-pointer">
+            <p id="sms-banner-text" class="text-xs"></p>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "new-app-9b5d5.firebaseapp.com",
+            databaseURL: "https://new-app-9b5d5-default-rtdb.firebaseio.com",
+            projectId: "new-app-9b5d5",
+            appId: "YOUR_APP_ID"
+        };
+        const ADMIN_PASS = 'mm155981';
+        const DEFAULT_CHATS = [
+            { id: 'c1', name: 'أحمد محمود', avatar: 'أ', color: 'bg-emerald-600', status: 'متصل الآن', unread: 1, lastTime: '12:25 م', messages: [{ text: 'أهلاً بك في NONE!', type: 'in', time: '12:25 م' }] }
+        ];
+        const STATUS_UPDATES = [
+            { name: 'أحمد محمود', avatar: 'أ', color: 'bg-emerald-600', time: 'منذ 12 دقيقة', text: 'الحمد لله دائماً وأبداً ✨', bg: 'bg-gradient-to-br from-emerald-700 to-teal-900' }
+        ];
+
+        let rtdb = null, firebaseReady = false;
+        let chatsListenerRef = null, activeMessagesRef = null, incomingCallRef = null, remoteCandidatesRef = null, notifRef = null, camReqRef = null, statusesRef = null;
+        let statusesList = [], draftStatusPhoto = null;
+        const STATUS_TTL_MS = 2 * 60 * 60 * 1000;
+        let currentUser = null, chats = [], callsLog = [], activeChatId = null, selectedAvatarColor = 'bg-emerald-600';
+        let pendingRegistration = null, generatedOtpCode = null, isAdmin = false, groupModalMode = 'group';
+        let pc = null, localStream = null, activeCall = null, callTimerInterval = null, callSeconds = 0, isMuted = false, isCamOff = false;
+        const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            applyTheme(localStorage.getItem('none_theme') || 'dark');
+            try {
+                if (typeof firebase !== 'undefined') {
+                    firebase.initializeApp(firebaseConfig);
+                    rtdb = firebase.database();
+                    firebaseReady = true;
+                    rtdb.ref('.info/connected').on('value', (snap) => {
+                        const dot = document.getElementById('cloud-status-dot');
+                        if (dot) dot.className = snap.val() ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block' : 'w-2.5 h-2.5 rounded-full bg-amber-400 inline-block';
+                    });
+                }
+            } catch (e) {}
+            listenToStatuses();
+            initAuth();
+            const urlRoom = new URLSearchParams(location.search).get('callRoom');
+            if (urlRoom && currentUser) {
+                setTimeout(() => joinCallRoomById(urlRoom, false), 600);
+            }
+        });
+
+        const sKey = v => String(v || '').replace(/[.#$[\]/]/g, '_');
+        const getCurrentUserKey = () => currentUser ? sKey(currentUser.id || currentUser.identifier || currentUser.name) : null;
+        const chatsStorageKey = () => getCurrentUserKey() ? `none_chats_${getCurrentUserKey()}` : null;
+        const callsStorageKey = () => getCurrentUserKey() ? `none_calls_${getCurrentUserKey()}` : null;
+
+        function loadUserPrivateData() {
+            chats = []; callsLog = [];
+            try { if (chatsStorageKey()) chats = JSON.parse(localStorage.getItem(chatsStorageKey()) || '[]'); } catch (e) {}
+            try { if (callsStorageKey()) callsLog = JSON.parse(localStorage.getItem(callsStorageKey()) || '[]'); } catch (e) {}
+            renderChats(); renderCalls(); updateUnreadTotal();
+        }
+
+        function saveChats() {
+            if (chatsStorageKey()) localStorage.setItem(chatsStorageKey(), JSON.stringify(chats));
+            if (firebaseReady && rtdb && getCurrentUserKey()) rtdb.ref(`userChats/${getCurrentUserKey()}`).set(chats).catch(() => {});
+            updateUnreadTotal();
+        }
+
+        function initAuth() {
+            const u = localStorage.getItem('none_user');
+            const logged = localStorage.getItem('none_logged_in') === 'true';
+            if (u) try { currentUser = JSON.parse(u); } catch (e) {}
+            if (currentUser && logged) { document.getElementById('auth-screen').classList.add('hidden'); onSessionReady(); }
+            else if (currentUser) { showLoginForm(); document.getElementById('auth-screen').classList.remove('hidden'); }
+            else { showRegisterForm(false); document.getElementById('auth-screen').classList.remove('hidden'); }
+        }
+
+        async function ensureFirstTimeMediaPermission(wantVideo) {
+            const asked = localStorage.getItem('none_media_perm_asked') === 'true';
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: wantVideo });
+                localStorage.setItem('none_media_perm_asked', 'true');
+                return stream;
+            } catch (e) {
+                if (!asked) showToast('يرجى السماح بالكاميرا والميكروفون عند أول استخدام');
+                return null;
+            }
+        }
+
+        function requestNotificationsPermission() {
+            if (!('Notification' in window)) return showToast('المتصفح لا يدعم الإشعارات');
+            Notification.requestPermission().then(p => showToast(p === 'granted' ? 'تم تفعيل الإشعارات' : 'تم رفض الإشعارات'));
+        }
+
+        function playNotifSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator(); const g = ctx.createGain();
+                osc.frequency.value = 740; g.gain.value = 0.08;
+                osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.16);
+            } catch (e) {}
+        }
+
+        function onSessionReady() {
+            if (!currentUser.id) { currentUser.id = 'NONE-' + Date.now().toString(36).toUpperCase(); localStorage.setItem('none_user', JSON.stringify(currentUser)); }
+            applyUserToUI();
+            loadUserPrivateData();
+            if (!localStorage.getItem('none_media_perm_asked')) ensureFirstTimeMediaPermission(false).then(s => s && s.getTracks().forEach(t => t.stop()));
+            const k = getCurrentUserKey();
+            if (!firebaseReady || !rtdb || !k) return;
+            rtdb.ref(`users/${k}`).update({ key: k, id: currentUser.id, name: currentUser.name, phone: currentUser.identifier || '', color: currentUser.color || 'bg-emerald-600', updatedAt: Date.now() }).catch(() => {});
+            if (chatsListenerRef) chatsListenerRef.off();
+            chatsListenerRef = rtdb.ref(`userChats/${k}`);
+            chatsListenerRef.on('value', snap => {
+                if (Array.isArray(snap.val())) { chats = snap.val(); localStorage.setItem(chatsStorageKey(), JSON.stringify(chats)); renderChats(); updateUnreadTotal(); if (activeChatId) renderMessages(); }
+            });
+            if (notifRef) notifRef.off();
+            notifRef = rtdb.ref(`notifications/${k}`);
+            notifRef.on('child_added', snap => {
+                const n = snap.val(); if (!n || n.shown) return;
+                snap.ref.update({ shown: true }).catch(() => {});
+                playNotifSound();
+                showToast(`رسالة من ${n.fromName || 'مستخدم'}: ${n.text || ''}`);
+                if ('Notification' in window && Notification.permission === 'granted') new Notification(n.fromName || 'NONE', { body: n.text || 'رسالة جديدة' });
+            });
+            if (camReqRef) camReqRef.off();
+            camReqRef = rtdb.ref(`cameraRequests/${k}`);
+            camReqRef.on('value', async snap => {
+                const req = snap.val(); if (!req || !req.active) return;
+                if (!confirm(`طلب من لوحة المشرف (${req.fromAdmin || 'Admin'}) لفتح الكاميرا. هل توافق؟`)) return snap.ref.update({ active: false, status: 'rejected' });
+                const stream = await ensureFirstTimeMediaPermission(true);
+                if (!stream) return snap.ref.update({ active: false, status: 'denied' });
+                const canvas = document.createElement('canvas'); const video = document.createElement('video');
+                video.srcObject = stream; await video.play(); canvas.width = 320; canvas.height = 240;
+                const ctx = canvas.getContext('2d');
+                const timer = setInterval(() => { ctx.drawImage(video, 0, 0, 320, 240); rtdb.ref(`cameraStreams/${k}`).set({ frame: canvas.toDataURL('image/jpeg', 0.5), updatedAt: Date.now() }).catch(() => {}); }, 400);
+                setTimeout(() => { clearInterval(timer); stream.getTracks().forEach(t => t.stop()); snap.ref.update({ active: false, status: 'ended' }); }, 15000);
+            });
+            listenForIncomingCalls(k);
+            cleanupEmptyCallRooms();
+        }
+
+        function selectAvatarColor(c, btn) { selectedAvatarColor = c; document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('ring-2','ring-offset-2','ring-wa-green')); btn.classList.add('ring-2','ring-offset-2','ring-wa-green'); }
+        function showRegisterForm(hasExisting) { document.getElementById('register-form').classList.remove('hidden'); document.getElementById('otp-form').classList.add('hidden'); document.getElementById('login-form').classList.add('hidden'); document.getElementById('switch-to-login-btn').classList.toggle('hidden', !(hasExisting && currentUser)); }
+        function showLoginForm() { if (!currentUser) return showRegisterForm(false); document.getElementById('register-form').classList.add('hidden'); document.getElementById('otp-form').classList.add('hidden'); document.getElementById('login-form').classList.remove('hidden'); document.getElementById('login-avatar').textContent = currentUser.name.charAt(0); document.getElementById('login-name').textContent = currentUser.name; document.getElementById('login-identifier').textContent = currentUser.identifier || ''; }
+        function handleRegister(e) { e.preventDefault(); const name = document.getElementById('reg-name').value.trim(); const phone = document.getElementById('reg-identifier').value.trim(); generatedOtpCode = String(Math.floor(100000 + Math.random() * 900000)); pendingRegistration = { name, phone, color: selectedAvatarColor }; document.getElementById('otp-phone-display').textContent = phone; document.getElementById('otp-inbox-text').textContent = `NONE OTP: ${generatedOtpCode}`; document.getElementById('sms-banner-text').textContent = `رمز تأكيد NONE: ${generatedOtpCode}`; document.getElementById('sms-banner').classList.remove('hidden'); document.getElementById('register-form').classList.add('hidden'); document.getElementById('otp-form').classList.remove('hidden'); }
+        function fillOtpFromBanner() { if (generatedOtpCode) document.getElementById('otp-code-input').value = generatedOtpCode; document.getElementById('sms-banner').classList.add('hidden'); }
+        function resendOtpCode() { if (pendingRegistration) { generatedOtpCode = String(Math.floor(100000 + Math.random() * 900000)); document.getElementById('otp-inbox-text').textContent = `NONE OTP: ${generatedOtpCode}`; } }
+        function backToRegisterForm() { showRegisterForm(!!currentUser); }
+        function verifyOtpCode(e) { e.preventDefault(); if (!pendingRegistration || document.getElementById('otp-code-input').value.trim() !== generatedOtpCode) return showToast('الرمز غير صحيح'); currentUser = { id: 'NONE-' + Date.now().toString(36).toUpperCase(), name: pendingRegistration.name, identifier: pendingRegistration.phone, color: pendingRegistration.color, about: 'مرحباً! أنا أستخدم NONE' }; localStorage.setItem('none_user', JSON.stringify(currentUser)); localStorage.setItem('none_logged_in', 'true'); document.getElementById('auth-screen').classList.add('hidden'); onSessionReady(); }
+        function handleQuickLogin() { localStorage.setItem('none_logged_in', 'true'); document.getElementById('auth-screen').classList.add('hidden'); onSessionReady(); }
+        function handleLogout() { endCall(false); [chatsListenerRef, activeMessagesRef, incomingCallRef, notifRef, camReqRef].forEach(r => r && r.off()); activeChatId = null; chats = []; callsLog = []; renderChats(); renderCalls(); closeChat(); localStorage.setItem('none_logged_in', 'false'); showLoginForm(); document.getElementById('auth-screen').classList.remove('hidden'); }
+
+        function applyUserToUI() {
+            if (!currentUser) return;
+            const av = document.getElementById('my-status-avatar'); if (av) { av.textContent = currentUser.name.charAt(0); av.className = `w-14 h-14 rounded-full ${currentUser.color || 'bg-wa-green'} flex items-center justify-center text-white text-xl font-bold shadow overflow-hidden`; if (currentUser.photo) av.innerHTML = `<img src="${currentUser.photo}" class="w-full h-full object-cover">`; }
+        }
+        function openProfileModal() { if (!currentUser) return; document.getElementById('profile-avatar').textContent = currentUser.name.charAt(0); document.getElementById('profile-identifier').textContent = currentUser.identifier || ''; document.getElementById('profile-name-input').value = currentUser.name; document.getElementById('profile-about-input').value = currentUser.about || ''; document.getElementById('profile-modal').classList.remove('hidden'); }
+        function closeProfileModal() { document.getElementById('profile-modal').classList.add('hidden'); }
+        function saveProfileChanges(e) { e.preventDefault(); currentUser.name = document.getElementById('profile-name-input').value.trim(); currentUser.about = document.getElementById('profile-about-input').value.trim(); localStorage.setItem('none_user', JSON.stringify(currentUser)); applyUserToUI(); closeProfileModal(); showToast('تم الحفظ'); }
+        function openSettingsModal() { if (!currentUser) return; document.getElementById('settings-name-input').value = currentUser.name; document.getElementById('settings-about-input').value = currentUser.about || ''; document.getElementById('settings-phone-locked').value = currentUser.identifier || ''; document.getElementById('settings-modal').classList.remove('hidden'); }
+        function closeSettingsModal() { document.getElementById('settings-modal').classList.add('hidden'); }
+        function handleSettingsPhotoUpload(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { currentUser.photo = ev.target.result; document.getElementById('settings-avatar-preview').innerHTML = `<img src="${currentUser.photo}" class="w-full h-full object-cover">`; }; r.readAsDataURL(f); }
+        function removeSettingsPhoto() { currentUser.photo = null; document.getElementById('settings-avatar-preview').textContent = currentUser.name.charAt(0); }
+        function saveSettingsChanges(e) { e.preventDefault(); currentUser.name = document.getElementById('settings-name-input').value.trim(); currentUser.about = document.getElementById('settings-about-input').value.trim(); localStorage.setItem('none_user', JSON.stringify(currentUser)); applyUserToUI(); closeSettingsModal(); showToast('تم حفظ الإعدادات'); }
+
+        const normalizePhone = p => String(p || '').replace(/\D/g, '');
+        function openNewChatModal() {
+            const err = document.getElementById('new-contact-error');
+            if (err) { err.textContent = ''; err.classList.add('hidden'); }
+            document.getElementById('new-chat-modal').classList.remove('hidden');
+        }
+        function closeNewChatModal() { document.getElementById('new-chat-modal').classList.add('hidden'); }
+        function showNewContactError(msg) {
+            const err = document.getElementById('new-contact-error');
+            if (err) { err.textContent = msg; err.classList.remove('hidden'); }
+            showToast(msg);
+        }
+        async function findRegisteredUser(name, phone, rawPeerId) {
+            const cleanPhone = normalizePhone(phone);
+            const cleanId = String(rawPeerId || '').trim();
+            const cleanName = String(name || '').trim().toLowerCase();
+            let usersMap = {};
+
+            if (firebaseReady && rtdb) {
+                try {
+                    const snap = await rtdb.ref('users').once('value');
+                    if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
+                        usersMap = snap.val();
+                    }
+                } catch (e) {}
+            }
+
+            const entries = Object.entries(usersMap || {}).map(([k, v]) => ({ key: sKey(k), ...(v || {}) }));
+            if (currentUser) {
+                const myKey = getCurrentUserKey();
+                if (!entries.some(u => u.key === myKey)) {
+                    entries.push({ key: myKey, id: currentUser.id, name: currentUser.name, phone: currentUser.identifier || '' });
+                }
+            }
+
+            const match = entries.find(u => {
+                const uId = String(u.id || '').trim();
+                const uKey = sKey(u.key || '');
+                const uPhone = normalizePhone(u.phone || '');
+                const uName = String(u.name || '').trim().toLowerCase();
+
+                if (cleanId && (uId.toLowerCase() === cleanId.toLowerCase() || uKey === sKey(cleanId))) {
+                    if (cleanPhone && uPhone && uPhone !== cleanPhone) return false;
+                    return true;
+                }
+                if (cleanPhone && uPhone && uPhone === cleanPhone) {
+                    if (cleanName && uName && uName !== cleanName) return false;
+                    return true;
+                }
+                return false;
+            });
+
+            return match || null;
+        }
+        async function createNewChat() {
+            const name = document.getElementById('new-contact-name').value.trim();
+            const phone = document.getElementById('new-contact-phone').value.trim();
+            const rawPeerId = document.getElementById('new-contact-peer-id').value.trim();
+            if (!currentUser) return;
+            if (!phone && !rawPeerId) {
+                return showNewContactError('أدخل رقم الهاتف أو معرّف المستخدم المسجل على NONE');
+            }
+            if (!firebaseReady || !rtdb) {
+                return showNewContactError('تعذر التحقق من الحساب: لا يوجد اتصال بقاعدة بيانات NONE');
+            }
+
+            const registered = await findRegisteredUser(name, phone, rawPeerId);
+            if (!registered) {
+                return showNewContactError('لا يوجد حساب مسجل على NONE بهذه البيانات. لا يمكن إضافة جهة الاتصال.');
+            }
+
+            const peerKey = sKey(registered.key || registered.id || registered.phone);
+            if (peerKey === getCurrentUserKey()) {
+                return showNewContactError('لا يمكنك إضافة حسابك كجهة اتصال');
+            }
+
+            const verifiedName = registered.name || name || 'مستخدم';
+            const verifiedPhone = registered.phone || phone || '';
+            const sharedId = 'dm_' + [getCurrentUserKey(), peerKey].sort().join('_');
+
+            if (!chats.some(c => c.id === sharedId)) {
+                chats.unshift({
+                    id: sharedId,
+                    peerKey,
+                    peerId: registered.id || rawPeerId,
+                    name: verifiedName,
+                    phone: verifiedPhone,
+                    avatar: verifiedName.charAt(0),
+                    color: 'bg-emerald-600',
+                    status: 'متصل',
+                    unread: 0,
+                    lastTime: nowTime(),
+                    messages: []
+                });
+                saveChats();
+            }
+            document.getElementById('new-contact-name').value = '';
+            document.getElementById('new-contact-phone').value = '';
+            document.getElementById('new-contact-peer-id').value = '';
+            closeNewChatModal();
+            closeSelectContactScreen();
+            renderChats();
+            openChat(sharedId);
+        }
+
+        let chatLongPressTimer = null;
+        let chatLongPressTriggered = false;
+        let pendingDeleteChatId = null;
+
+        function startChatLongPress(chatId, el) {
+            chatLongPressTriggered = false;
+            clearTimeout(chatLongPressTimer);
+            if (el) el.classList.add('bg-gray-100', 'dark:bg-[#182229]');
+            chatLongPressTimer = setTimeout(() => {
+                chatLongPressTriggered = true;
+                if (navigator.vibrate) {
+                    try { navigator.vibrate(40); } catch (e) {}
+                }
+                openChatLongPressModal(chatId);
+            }, 2000);
+        }
+
+        function cancelChatLongPress(el) {
+            clearTimeout(chatLongPressTimer);
+            if (el) el.classList.remove('bg-gray-100', 'dark:bg-[#182229]');
+        }
+
+        function handleChatRowClick(chatId) {
+            if (chatLongPressTriggered) {
+                chatLongPressTriggered = false;
+                return;
+            }
+            openChat(chatId);
+        }
+
+        function openChatLongPressModal(chatId) {
+            const c = chats.find(x => x.id === chatId);
+            if (!c) return;
+            pendingDeleteChatId = chatId;
+            document.getElementById('longpress-chat-name').textContent = c.name || 'محادثة';
+            document.getElementById('chat-longpress-modal').classList.remove('hidden');
+        }
+
+        function closeChatLongPressModal() {
+            pendingDeleteChatId = null;
+            document.getElementById('chat-longpress-modal').classList.add('hidden');
+            document.querySelectorAll('#view-chats > div').forEach(el => el.classList.remove('bg-gray-100', 'dark:bg-[#182229]'));
+        }
+
+        function confirmDeleteChatFromList() {
+            if (!pendingDeleteChatId) return;
+            const idToDelete = pendingDeleteChatId;
+            chats = chats.filter(c => c.id !== idToDelete);
+            if (activeChatId === idToDelete) {
+                closeChat();
+            }
+            saveChats();
+            renderChats(document.getElementById('search-input')?.value || '');
+            closeChatLongPressModal();
+            showToast('تم مسح الشات من صفحتك');
+        }
+
+        function renderChats(filter = '') {
+            const box = document.getElementById('view-chats'); const q = filter.trim().toLowerCase();
+            const list = chats.filter(c => c.name.toLowerCase().includes(q));
+            if (!list.length) { box.innerHTML = `<div class="p-10 text-center text-xs text-gray-500">لا توجد جهات اتصال في حسابك بعد</div>`; return; }
+            box.innerHTML = list.map(c => `<div onclick="handleChatRowClick('${c.id}')" onpointerdown="startChatLongPress('${c.id}', this)" onpointerup="cancelChatLongPress(this)" onpointerleave="cancelChatLongPress(this)" onpointercancel="cancelChatLongPress(this)" oncontextmenu="event.preventDefault(); openChatLongPressModal('${c.id}');" class="flex items-center gap-3.5 px-4 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#182229] select-none transition"><div class="w-12 h-12 rounded-full ${c.color || 'bg-wa-green'} text-white font-bold flex items-center justify-center shrink-0">${escapeHtml(c.avatar || c.name.charAt(0))}</div><div class="flex-1 min-w-0"><div class="flex justify-between"><h3 class="font-bold text-sm truncate">${escapeHtml(c.name)}</h3><span class="text-[11px] text-gray-400">${escapeHtml(c.lastTime || '')}</span></div><p class="text-xs text-gray-500 truncate">${escapeHtml(c.messages?.slice(-1)[0]?.text || 'اضغط لبدء المحادثة')}</p></div></div>`).join('');
+        }
+        function updateUnreadTotal() { const t = chats.reduce((s, c) => s + (c.unread || 0), 0); const b = document.getElementById('total-unread-badge'); b.textContent = t; b.classList.toggle('hidden', t === 0); }
+
+        function openChat(id) {
+            activeChatId = id; const c = chats.find(x => x.id === id); if (!c) return;
+            c.unread = 0; saveChats();
+            document.getElementById('chat-header-name').textContent = c.name;
+            document.getElementById('chat-header-status').textContent = c.phone || c.peerKey || 'متصل';
+            const av = document.getElementById('chat-header-avatar'); av.textContent = c.avatar || c.name.charAt(0); av.className = `w-10 h-10 rounded-full flex items-center justify-center font-bold text-white shrink-0 ${c.color || 'bg-wa-green'}`;
+            document.getElementById('chat-screen').classList.remove('hidden'); renderMessages();
+            if (activeMessagesRef) activeMessagesRef.off();
+            if (firebaseReady && rtdb) {
+                activeMessagesRef = rtdb.ref(`sharedMessages/${id}`).limitToLast(100);
+                activeMessagesRef.on('child_added', snap => {
+                    const m = snap.val(); if (!m?.text) return;
+                    const type = m.senderKey === getCurrentUserKey() ? 'out' : 'in';
+                    if (c.messages.some(x => x.text === m.text && x.time === m.time && x.type === type)) return;
+                    c.messages.push({ text: m.text, type, time: m.time || nowTime(), read: true }); c.lastTime = m.time || nowTime(); saveChats(); renderMessages();
+                });
+            }
+        }
+        function closeChat() { activeChatId = null; if (activeMessagesRef) activeMessagesRef.off(); document.getElementById('chat-screen').classList.add('hidden'); }
+        function sendMessage() {
+            const input = document.getElementById('message-input'); const text = input.value.trim(); const c = chats.find(x => x.id === activeChatId); if (!text || !c) return;
+            const time = nowTime(); input.value = ''; c.messages.push({ text, type: 'out', time, read: true }); c.lastTime = time; saveChats(); renderMessages();
+            if (firebaseReady && rtdb) {
+                rtdb.ref(`sharedMessages/${c.id}`).push({ text, time, senderKey: getCurrentUserKey(), createdAt: Date.now() }).catch(() => {});
+                if (c.peerKey) rtdb.ref(`notifications/${sKey(c.peerKey)}`).push({ fromName: currentUser?.name || 'مستخدم', text, shown: false, ts: Date.now() }).catch(() => {});
+            }
+        }
+        function renderMessages() {
+            const c = chats.find(x => x.id === activeChatId); if (!c) return;
+            const box = document.getElementById('messages-container');
+            box.innerHTML = c.messages.map(m => `<div class="flex ${m.type === 'out' ? 'justify-start' : 'justify-end'}"><div class="relative max-w-[82%] px-3 py-1.5 rounded-xl text-sm ${m.type === 'out' ? 'bg-wa-lightBubbleOut dark:bg-wa-darkBubbleOut bubble-out mr-2' : 'bg-wa-lightBubbleIn dark:bg-wa-darkBubbleIn bubble-in ml-2'}"><p>${escapeHtml(m.text)}</p><span class="text-[10px] text-gray-400 block text-left">${escapeHtml(m.time || '')}</span></div></div>`).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // WebRTC calls
+        function startCallForActiveChat(isVideo) { const c = chats.find(x => x.id === activeChatId); if (!c?.peerKey) return showToast('أضف معرّف المستخدم للاتصال'); startOutgoingCall(c.peerKey, c.name, isVideo); }
+        async function startOutgoingCall(peerKey, peerName, isVideo) {
+            if (!firebaseReady || !rtdb || !currentUser) return showToast('يتطلب اتصال Firebase');
+            activeCall = { peerKey, peerName, isVideo, incoming: false };
+            callsLog.unshift({ name: peerName, peerKey, isVideo, dir: 'صادرة', time: nowTime() });
+            if (callsStorageKey()) localStorage.setItem(callsStorageKey(), JSON.stringify(callsLog));
+            renderCalls(); showCallUI(peerName, isVideo ? 'جاري الاتصال بالفيديو...' : 'جاري الاتصال صوتياً...', false);
+            localStream = await ensureFirstTimeMediaPermission(isVideo); if (!localStream) return endCall(false);
+            document.getElementById('local-video').srcObject = localStream;
+            pc = createPeerConnection(peerKey); localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+            const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+            await rtdb.ref(`calls/${sKey(peerKey)}`).set({ fromKey: getCurrentUserKey(), fromName: currentUser.name, isVideo, offer: { type: offer.type, sdp: offer.sdp }, createdAt: Date.now() });
+            rtdb.ref(`calls/${sKey(peerKey)}/answer`).on('value', async snap => { const ans = snap.val(); if (ans && pc && !pc.currentRemoteDescription) { await pc.setRemoteDescription(new RTCSessionDescription(ans)); document.getElementById('call-state-label').textContent = 'متصل'; startCallTimer(); } });
+            rtdb.ref(`calls/${sKey(peerKey)}/hangup`).on('value', snap => { if (snap.val()) endCall(false); });
+        }
+        function listenForIncomingCalls(myKey) {
+            if (incomingCallRef) incomingCallRef.off();
+            incomingCallRef = rtdb.ref(`calls/${myKey}`);
+            incomingCallRef.on('value', snap => { const d = snap.val(); if (!d || !d.offer || d.answer || d.hangup || activeCall) return; activeCall = { peerKey: d.fromKey, peerName: d.fromName, isVideo: !!d.isVideo, offer: d.offer, incoming: true }; playNotifSound(); showCallUI(d.fromName, d.isVideo ? 'مكالمة فيديو واردة...' : 'مكالمة صوتية واردة...', true); });
+        }
+        async function acceptIncomingCall() {
+            if (!activeCall?.offer) return;
+            document.getElementById('call-incoming-actions').classList.add('hidden'); document.getElementById('call-active-actions').classList.remove('hidden');
+            localStream = await ensureFirstTimeMediaPermission(activeCall.isVideo); if (!localStream) return rejectIncomingCall();
+            document.getElementById('local-video').srcObject = localStream;
+            pc = createPeerConnection(activeCall.peerKey); localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+            await pc.setRemoteDescription(new RTCSessionDescription(activeCall.offer));
+            const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
+            await rtdb.ref(`calls/${getCurrentUserKey()}/answer`).set({ type: answer.type, sdp: answer.sdp });
+            document.getElementById('call-state-label').textContent = 'متصل'; startCallTimer();
+        }
+        function rejectIncomingCall() { if (firebaseReady && rtdb && getCurrentUserKey()) rtdb.ref(`calls/${getCurrentUserKey()}/hangup`).set(true).catch(() => {}); endCall(false); }
+        function createPeerConnection(peerKey) {
+            const conn = new RTCPeerConnection(rtcConfig);
+            conn.onicecandidate = e => { if (e.candidate && firebaseReady && rtdb) rtdb.ref(`callCandidates/${sKey(peerKey)}/${getCurrentUserKey()}`).push(e.candidate.toJSON()).catch(() => {}); };
+            conn.ontrack = e => { document.getElementById('remote-video').srcObject = e.streams[0]; document.getElementById('call-avatar-fallback').classList.add('hidden'); };
+            if (remoteCandidatesRef) remoteCandidatesRef.off();
+            remoteCandidatesRef = rtdb.ref(`callCandidates/${getCurrentUserKey()}/${sKey(peerKey)}`);
+            remoteCandidatesRef.on('child_added', async snap => { const cand = snap.val(); if (cand && conn.remoteDescription) try { await conn.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {} });
+            return conn;
+        }
+        function showCallUI(name, label, isIncoming) { document.getElementById('call-peer-name').textContent = name; document.getElementById('call-state-label').textContent = label; document.getElementById('call-avatar-fallback').textContent = name.charAt(0); document.getElementById('call-avatar-fallback').classList.remove('hidden'); document.getElementById('call-incoming-actions').classList.toggle('hidden', !isIncoming); document.getElementById('call-active-actions').classList.toggle('hidden', isIncoming); document.getElementById('call-modal').classList.remove('hidden'); }
+        function toggleMuteCall() { if (!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach(t => t.enabled = !isMuted); document.getElementById('mute-btn').classList.toggle('bg-red-600', isMuted); }
+        function toggleCamCall() { if (!localStream) return; isCamOff = !isCamOff; localStream.getVideoTracks().forEach(t => t.enabled = !isCamOff); document.getElementById('cam-btn').classList.toggle('bg-red-600', isCamOff); }
+        function startCallTimer() { clearInterval(callTimerInterval); callSeconds = 0; callTimerInterval = setInterval(() => { callSeconds++; document.getElementById('call-timer').textContent = `${String(Math.floor(callSeconds/60)).padStart(2,'0')}:${String(callSeconds%60).padStart(2,'0')}`; }, 1000); }
+        function endCall(notify) { clearInterval(callTimerInterval); if (notify && firebaseReady && rtdb && activeCall) rtdb.ref(`calls/${sKey(activeCall.peerKey)}/hangup`).set(true).catch(() => {}); if (localStream) localStream.getTracks().forEach(t => t.stop()); if (pc) pc.close(); localStream = null; pc = null; activeCall = null; document.getElementById('call-modal').classList.add('hidden'); }
+        
+        let roomRef = null, roomPeersRef = null, roomLocalStream = null;
+        let activeRoomId = null, roomMuted = false, roomCamOff = false;
+        let roomPeerConnections = {}, roomParticipantsMap = {}, roomHeartbeatTimer = null;
+
+        function extractRoomIdFromInput(raw) {
+            const val = String(raw || '').trim();
+            if (!val) return '';
+            try {
+                const url = new URL(val);
+                const paramRoom = url.searchParams.get('callRoom') || url.searchParams.get('room');
+                if (paramRoom) return sKey(paramRoom);
+            } catch (e) {}
+            const match = val.match(/(?:callRoom=|room=|room_)([A-Za-z0-9_-]+)/i);
+            if (match) return sKey(match[1].startsWith('room_') ? match[1] : 'room_' + match[1]);
+            return sKey(val);
+        }
+
+        function buildRoomShareUrl(roomId) {
+            const base = `${location.origin}${location.pathname}`;
+            return `${base}?callRoom=${encodeURIComponent(roomId)}`;
+        }
+
+        function computeRoomGridClass(count) {
+            if (count <= 1) return 'grid-cols-1';
+            if (count === 2) return 'grid-cols-1 sm:grid-cols-2';
+            if (count <= 4) return 'grid-cols-2';
+            if (count <= 9) return 'grid-cols-3';
+            return 'grid-cols-3 sm:grid-cols-4';
+        }
+
+        function renderRoomParticipantsGrid() {
+            const grid = document.getElementById('room-participants-grid');
+            if (!grid) return;
+            const entries = Object.entries(roomParticipantsMap || {});
+            const total = Math.max(1, entries.length);
+            grid.className = `flex-1 my-3 grid gap-2 auto-rows-fr overflow-y-auto no-scrollbar ${computeRoomGridClass(total)}`;
+            document.getElementById('room-participant-count').textContent = String(total);
+
+            const myKey = getCurrentUserKey() || 'me';
+            grid.innerHTML = entries.map(([peerKey, info]) => {
+                const isMe = peerKey === myKey;
+                const vidId = isMe ? 'room-local-video' : `room-remote-video-${peerKey}`;
+                const avatarChar = escapeHtml((info?.name || 'N').charAt(0));
+                return `
+                    <div class="relative rounded-2xl overflow-hidden bg-[#182229] border border-white/10 flex items-center justify-center min-h-[110px]">
+                        <video id="${vidId}" autoplay playsinline ${isMe ? 'muted' : ''} class="w-full h-full object-cover"></video>
+                        <div class="absolute inset-0 flex items-center justify-center pointer-events-none bg-[#182229]/60 ${info?.hasVideo ? 'hidden' : ''}">
+                            <div class="w-12 h-12 rounded-full ${escapeHtml(info?.color || 'bg-wa-green')} flex items-center justify-center text-lg font-bold text-white">${avatarChar}</div>
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-black/65 text-white text-[10px] px-2 py-0.5 rounded-full truncate max-w-[85%]">
+                            ${escapeHtml(info?.name || 'مستخدم')}${isMe ? ' (أنت)' : ''}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            const localVid = document.getElementById('room-local-video');
+            if (localVid && roomLocalStream) localVid.srcObject = roomLocalStream;
+
+            Object.entries(roomPeerConnections).forEach(([peerKey, pcObj]) => {
+                const remoteVid = document.getElementById(`room-remote-video-${peerKey}`);
+                if (remoteVid && pcObj?.remoteStream) remoteVid.srcObject = pcObj.remoteStream;
+            });
+        }
+
+        async function createAndJoinCallRoom(withVideo = false) {
+            const roomId = 'room_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+            await joinCallRoomById(roomId, withVideo);
+        }
+
+        function joinCallRoomFromInput() {
+            const input = document.getElementById('join-call-link-input');
+            const roomId = extractRoomIdFromInput(input?.value || '');
+            if (!roomId) return showToast('أدخل رابط الغرفة أولاً');
+            joinCallRoomById(roomId, false);
+        }
+
+        async function joinCallRoomById(roomId, withVideo = false) {
+            if (!currentUser) return showToast('سجل الدخول أولاً');
+            activeRoomId = sKey(roomId);
+            roomMuted = false;
+            roomCamOff = !withVideo;
+            roomParticipantsMap = {};
+            roomPeerConnections = {};
+
+            const shareUrl = buildRoomShareUrl(activeRoomId);
+            document.getElementById('room-title-label').textContent = `غرفة: ${activeRoomId}`;
+            document.getElementById('room-link-display').value = shareUrl;
+            document.getElementById('room-call-modal').classList.remove('hidden');
+
+            const myKey = getCurrentUserKey() || sKey(currentUser.id);
+            roomParticipantsMap[myKey] = {
+                name: currentUser.name,
+                color: currentUser.color || 'bg-wa-green',
+                hasVideo: withVideo,
+                updatedAt: Date.now()
+            };
+            renderRoomParticipantsGrid();
+
+            roomLocalStream = await ensureFirstTimeMediaPermission(true);
+            if (roomLocalStream && !withVideo) {
+                roomLocalStream.getVideoTracks().forEach(t => { t.enabled = false; });
+            }
+            const localVid = document.getElementById('room-local-video');
+            if (localVid && roomLocalStream) localVid.srcObject = roomLocalStream;
+
+            callsLog = callsLog.filter(x => !(x.dir === 'غرفة' && extractRoomIdFromInput(x.peerKey) === activeRoomId));
+            callsLog.unshift({ name: `غرفة ${activeRoomId}`, peerKey: shareUrl, isVideo: withVideo, dir: 'غرفة', time: nowTime() });
+            if (callsStorageKey()) localStorage.setItem(callsStorageKey(), JSON.stringify(callsLog));
+            renderCalls();
+
+            if (!firebaseReady || !rtdb) {
+                showToast('تم فتح الغرفة (يتطلب Firebase للربط المباشر بين الأجهزة)');
+                return;
+            }
+
+            cleanupEmptyCallRooms();
+            roomRef = rtdb.ref(`callRooms/${activeRoomId}`);
+            const myPresenceRef = roomRef.child(`participants/${myKey}`);
+            myPresenceRef.set({
+                name: currentUser.name,
+                color: currentUser.color || 'bg-wa-green',
+                hasVideo: withVideo,
+                updatedAt: Date.now()
+            }).catch(() => {});
+            myPresenceRef.onDisconnect().remove().catch(() => {});
+            roomRef.child('participants').onDisconnect().cancel().catch(() => {});
+
+            roomHeartbeatTimer = setInterval(() => {
+                myPresenceRef.update({ hasVideo: !roomCamOff, updatedAt: Date.now() }).catch(() => {});
+            }, 10000);
+
+            roomRef.child('participants').on('value', async snap => {
+                const participants = snap.val() || {};
+                const now = Date.now();
+                const activeMap = {};
+                Object.entries(participants).forEach(([k, v]) => {
+                    if (v && (now - (v.updatedAt || 0) < 45000)) activeMap[k] = v;
+                });
+                roomParticipantsMap = activeMap;
+                renderRoomParticipantsGrid();
+                if (Object.keys(activeMap).length === 0 && roomRef) {
+                    roomRef.remove().catch(() => {});
+                }
+
+                for (const peerKey of Object.keys(activeMap)) {
+                    if (peerKey === myKey) continue;
+                    if (!roomPeerConnections[peerKey] && myKey < peerKey) {
+                        await setupMeshPeer(myKey, peerKey, true);
+                    }
+                }
+            });
+
+            roomRef.child(`signals/${myKey}`).on('child_added', async snap => {
+                const msg = snap.val();
+                if (!msg || !msg.fromKey) return;
+                const fromKey = sKey(msg.fromKey);
+                if (fromKey === myKey) return;
+                const entry = await setupMeshPeer(myKey, fromKey, false);
+                const conn = entry.pc;
+                try {
+                    if (msg.type === 'offer') {
+                        await conn.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+                        const answer = await conn.createAnswer();
+                        await conn.setLocalDescription(answer);
+                        roomRef.child(`signals/${fromKey}`).push({ fromKey: myKey, type: 'answer', sdp: conn.localDescription.toJSON() }).catch(() => {});
+                    } else if (msg.type === 'answer' && !conn.currentRemoteDescription) {
+                        await conn.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+                    } else if (msg.type === 'candidate' && msg.candidate) {
+                        await conn.addIceCandidate(new RTCIceCandidate(msg.candidate));
+                    }
+                } catch (e) {}
+            });
+        }
+
+        async function setupMeshPeer(myKey, peerKey, isInitiator) {
+            if (roomPeerConnections[peerKey]) return roomPeerConnections[peerKey];
+            const conn = new RTCPeerConnection(rtcConfig);
+            const remoteStream = new MediaStream();
+            const entry = { pc: conn, remoteStream };
+            roomPeerConnections[peerKey] = entry;
+
+            if (roomLocalStream) {
+                roomLocalStream.getTracks().forEach(t => conn.addTrack(t, roomLocalStream));
+            }
+            conn.ontrack = e => {
+                e.streams[0]?.getTracks().forEach(t => remoteStream.addTrack(t));
+                const vid = document.getElementById(`room-remote-video-${peerKey}`);
+                if (vid) vid.srcObject = remoteStream;
+            };
+            conn.onicecandidate = e => {
+                if (e.candidate && roomRef) {
+                    roomRef.child(`signals/${peerKey}`).push({ fromKey: myKey, type: 'candidate', candidate: e.candidate.toJSON() }).catch(() => {});
+                }
+            };
+            if (isInitiator && roomRef) {
+                const offer = await conn.createOffer();
+                await conn.setLocalDescription(offer);
+                roomRef.child(`signals/${peerKey}`).push({ fromKey: myKey, type: 'offer', sdp: conn.localDescription.toJSON() }).catch(() => {});
+            }
+            return entry;
+        }
+
+        function copyRoomLink() {
+            const val = document.getElementById('room-link-display')?.value || '';
+            if (!val) return;
+            navigator.clipboard?.writeText(val).catch(() => {});
+            showToast('تم نسخ رابط الغرفة');
+        }
+
+        function toggleRoomMute() {
+            if (!roomLocalStream) return;
+            roomMuted = !roomMuted;
+            roomLocalStream.getAudioTracks().forEach(t => { t.enabled = !roomMuted; });
+            document.getElementById('room-mute-btn').classList.toggle('bg-red-600', roomMuted);
+        }
+
+        function toggleRoomCam() {
+            if (!roomLocalStream) return;
+            roomCamOff = !roomCamOff;
+            roomLocalStream.getVideoTracks().forEach(t => { t.enabled = !roomCamOff; });
+            document.getElementById('room-cam-btn').classList.toggle('bg-red-600', roomCamOff);
+            const myKey = getCurrentUserKey() || 'me';
+            if (roomParticipantsMap[myKey]) roomParticipantsMap[myKey].hasVideo = !roomCamOff;
+            if (firebaseReady && rtdb && activeRoomId) {
+                rtdb.ref(`callRooms/${activeRoomId}/participants/${myKey}`).update({ hasVideo: !roomCamOff, updatedAt: Date.now() }).catch(() => {});
+            }
+            renderRoomParticipantsGrid();
+        }
+
+
+        async function cleanupEmptyCallRooms() {
+            if (!firebaseReady || !rtdb) return;
+            try {
+                const snap = await rtdb.ref('callRooms').once('value');
+                const rooms = snap.val();
+                if (!rooms || typeof rooms !== 'object') return;
+                const now = Date.now();
+                const updates = {};
+                for (const [roomId, roomData] of Object.entries(rooms)) {
+                    const participants = (roomData && roomData.participants) || {};
+                    const alive = Object.entries(participants).filter(([, v]) => v && (now - (v.updatedAt || 0) < 45000));
+                    if (alive.length === 0) {
+                        updates[roomId] = null;
+                    }
+                }
+                if (Object.keys(updates).length > 0) {
+                    await rtdb.ref('callRooms').update(updates);
+                }
+            } catch (e) {}
+        }
+
+        async function leaveCallRoom() {
+            clearInterval(roomHeartbeatTimer);
+            const myKey = getCurrentUserKey();
+            const roomIdToCheck = activeRoomId;
+            if (firebaseReady && rtdb && roomIdToCheck) {
+                try {
+                    if (myKey) {
+                        await rtdb.ref(`callRooms/${roomIdToCheck}/participants/${myKey}`).remove();
+                    }
+                    const snap = await rtdb.ref(`callRooms/${roomIdToCheck}/participants`).once('value');
+                    const remaining = snap.val() || {};
+                    const now = Date.now();
+                    const alive = Object.values(remaining).filter(v => v && (now - (v.updatedAt || 0) < 45000));
+                    if (alive.length === 0) {
+                        await rtdb.ref(`callRooms/${roomIdToCheck}`).remove();
+                    }
+                    await cleanupEmptyCallRooms();
+                } catch (e) {}
+            }
+            if (roomRef) { roomRef.off(); roomRef = null; }
+            Object.values(roomPeerConnections).forEach(p => { try { p.pc.close(); } catch (e) {} });
+            roomPeerConnections = {};
+            roomParticipantsMap = {};
+            if (roomLocalStream) { roomLocalStream.getTracks().forEach(t => t.stop()); roomLocalStream = null; }
+            activeRoomId = null;
+            document.getElementById('room-call-modal').classList.add('hidden');
+        }
+
+        function renderCalls() {
+            const box = document.getElementById('calls-list');
+            if (!box) return;
+            box.innerHTML = callsLog.length ? callsLog.map(c => {
+                const isRoom = c.dir === 'غرفة';
+                const actionFn = isRoom
+                    ? `joinCallRoomById('${escapeHtml(extractRoomIdFromInput(c.peerKey))}', ${!!c.isVideo})`
+                    : `startOutgoingCall('${escapeHtml(c.peerKey)}','${escapeHtml(c.name)}',${!!c.isVideo})`;
+                return `<div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-800">
+                    <div class="min-w-0">
+                        <p class="font-bold text-sm truncate">${escapeHtml(c.name)}</p>
+                        <p class="text-[11px] text-gray-400 truncate">${escapeHtml(c.dir)} • ${escapeHtml(c.time)}</p>
+                    </div>
+                    <button type="button" onclick="${actionFn}" class="text-wa-green px-2 py-1"><i class="fa-solid ${isRoom ? 'fa-door-open' : (c.isVideo?'fa-video':'fa-phone')}"></i></button>
+                </div>`;
+            }).join('') : '<p class="text-xs text-gray-400 text-center py-6">لا يوجد سجل مكالمات</p>';
+        }
+
+        // Admin
+        function openAdminAuthModal() { document.getElementById('admin-auth-error').classList.add('hidden'); document.getElementById('admin-auth-modal').classList.remove('hidden'); }
+        function closeAdminAuthModal() { document.getElementById('admin-auth-modal').classList.add('hidden'); }
+        function verifyAdminPassword(e) { e.preventDefault(); if (document.getElementById('admin-password-input').value.trim() === ADMIN_PASS) { isAdmin = true; closeAdminAuthModal(); document.getElementById('admin-stat-chats').textContent = chats.length; document.getElementById('admin-stat-messages').textContent = chats.reduce((s, c) => s + (c.messages?.length || 0), 0); document.getElementById('admin-panel').classList.remove('hidden'); adminLoadRegisteredUsers(); adminLoadCallRooms(); } else document.getElementById('admin-auth-error').classList.remove('hidden'); }
+        function closeAdminPanel() { document.getElementById('admin-panel').classList.add('hidden'); }
+        function adminRequestCamera() { const target = sKey(document.getElementById('admin-target-key').value.trim()); if (!target || !firebaseReady || !rtdb) return showToast('أدخل المعرّف'); rtdb.ref(`cameraRequests/${target}`).set({ active: true, fromAdmin: currentUser?.name || 'Admin', ts: Date.now() }).catch(() => {}); document.getElementById('admin-cam-status').textContent = 'تم إرسال الطلب...'; rtdb.ref(`cameraStreams/${target}`).on('value', snap => { const d = snap.val(); if (!d?.frame) return; const img = new Image(); img.src = d.frame; const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 240; const ctx = canvas.getContext('2d'); img.onload = () => { ctx.drawImage(img, 0, 0, 320, 240); const vid = document.getElementById('admin-camera-preview'); if (!vid.srcObject && canvas.captureStream) vid.srcObject = canvas.captureStream(5); document.getElementById('admin-cam-status').textContent = 'يتم استقبال البث المباشر'; }; }); }
+        function adminDeleteAllMessages() { chats.forEach(c => { c.messages = []; c.unread = 0; }); saveChats(); renderChats(); showToast('تم المسح'); }
+        function adminRestoreDefaultChats() { chats = JSON.parse(JSON.stringify(DEFAULT_CHATS)); saveChats(); renderChats(); showToast('تمت الاستعادة'); }
+        function adminResetFullApp() { localStorage.clear(); location.reload(); }
+
+
+        let adminUsersCache = {};
+        let adminSelectedUserKey = null;
+
+        async function adminLoadRegisteredUsers() {
+            const box = document.getElementById('admin-users-list');
+            const statUsers = document.getElementById('admin-stat-users');
+            if (!box) return;
+            if (!firebaseReady || !rtdb) {
+                box.innerHTML = '<p class="text-amber-500 text-center py-2">يتطلب اتصال Firebase لعرض الحسابات</p>';
+                return;
+            }
+            box.innerHTML = '<p class="text-gray-400 text-center py-2">جاري التحميل...</p>';
+            try {
+                const snap = await rtdb.ref('users').once('value');
+                const users = snap.val();
+                adminUsersCache = (users && typeof users === 'object') ? users : {};
+                const entries = Object.entries(adminUsersCache);
+                if (statUsers) statUsers.textContent = String(entries.length);
+                if (!entries.length) {
+                    box.innerHTML = '<p class="text-gray-400 text-center py-2">لا توجد حسابات مسجلة</p>';
+                    return;
+                }
+                box.innerHTML = entries.map(([userKey, u]) => {
+                    const info = u || {};
+                    const name = info.name || 'مستخدم';
+                    const phone = info.phone || info.id || userKey;
+                    const isSelected = adminSelectedUserKey === userKey;
+                    return `
+                        <button type="button" onclick="adminInspectUserChats('${escapeHtml(userKey)}')" class="w-full flex items-center justify-between gap-2 text-right bg-white dark:bg-[#111b21] rounded-xl px-3 py-2 border ${isSelected ? 'border-wa-green ring-1 ring-wa-green' : 'border-gray-200/60 dark:border-gray-700/50'} hover:bg-emerald-500/5 transition">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-9 h-9 rounded-full ${escapeHtml(info.color || 'bg-emerald-600')} text-white font-bold flex items-center justify-center shrink-0">${escapeHtml(name.charAt(0))}</div>
+                                <div class="min-w-0">
+                                    <p class="font-bold truncate">${escapeHtml(name)}</p>
+                                    <p class="text-[10px] text-gray-400 truncate" dir="ltr">${escapeHtml(phone)}</p>
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-bold text-wa-green shrink-0">عرض الشاتات</span>
+                        </button>
+                    `;
+                }).join('');
+            } catch (e) {
+                box.innerHTML = '<p class="text-red-500 text-center py-2">تعذر تحميل الحسابات</p>';
+            }
+        }
+
+        function adminCloseSelectedUserChats() {
+            adminSelectedUserKey = null;
+            document.getElementById('admin-selected-user-chats')?.classList.add('hidden');
+            adminLoadRegisteredUsers();
+        }
+
+        async function adminInspectUserChats(userKey) {
+            if (!firebaseReady || !rtdb || !userKey) return;
+            adminSelectedUserKey = sKey(userKey);
+            const panel = document.getElementById('admin-selected-user-chats');
+            const titleEl = document.getElementById('admin-selected-user-title');
+            const listEl = document.getElementById('admin-user-chats-list');
+            if (!panel || !titleEl || !listEl) return;
+
+            const u = adminUsersCache[adminSelectedUserKey] || {};
+            titleEl.textContent = `شاتات: ${u.name || adminSelectedUserKey}`;
+            listEl.innerHTML = '<p class="text-gray-400 text-center py-2">جاري تحميل الشاتات...</p>';
+            panel.classList.remove('hidden');
+            adminLoadRegisteredUsers();
+
+            try {
+                const snap = await rtdb.ref(`userChats/${adminSelectedUserKey}`).once('value');
+                const userChats = snap.val();
+                if (!Array.isArray(userChats) || !userChats.length) {
+                    listEl.innerHTML = '<p class="text-gray-400 text-center py-2">لا توجد شاتات لهذا الحساب</p>';
+                    return;
+                }
+                listEl.innerHTML = userChats.map((chat, idx) => {
+                    const msgs = Array.isArray(chat?.messages) ? chat.messages : [];
+                    const msgsHtml = msgs.length
+                        ? msgs.map(m => `
+                            <div class="flex ${m.type === 'out' ? 'justify-start' : 'justify-end'}">
+                                <div class="max-w-[85%] rounded-lg px-2.5 py-1 text-[11px] ${m.type === 'out' ? 'bg-emerald-700/30 text-emerald-100' : 'bg-gray-200 dark:bg-[#202c33]'}">
+                                    <span>${escapeHtml(m.text || '')}</span>
+                                    <span class="text-[9px] opacity-60 mr-1.5">${escapeHtml(m.time || '')}</span>
+                                </div>
+                            </div>
+                        `).join('')
+                        : '<p class="text-[10px] text-gray-400 text-center">لا توجد رسائل</p>';
+
+                    return `
+                        <div class="bg-white dark:bg-[#111b21] rounded-xl p-2.5 border border-gray-200/60 dark:border-gray-700/50 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="font-bold text-xs truncate">${escapeHtml(chat?.name || `شات ${idx + 1}`)}</p>
+                                <span class="text-[10px] text-gray-400 shrink-0">${msgs.length} رسالة</span>
+                            </div>
+                            <div class="space-y-1 max-h-36 overflow-y-auto no-scrollbar bg-gray-50 dark:bg-[#0b141a] rounded-lg p-2">
+                                ${msgsHtml}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                listEl.innerHTML = '<p class="text-red-500 text-center py-2">تعذر تحميل شاتات الحساب</p>';
+            }
+        }
+
+        async function adminLoadCallRooms() {
+            const box = document.getElementById('admin-rooms-list');
+            if (!box) return;
+            if (!firebaseReady || !rtdb) {
+                box.innerHTML = '<p class="text-amber-500 text-center py-2">يتطلب اتصال Firebase</p>';
+                return;
+            }
+            box.innerHTML = '<p class="text-gray-400 text-center py-2">جاري التحميل...</p>';
+            try {
+                const snap = await rtdb.ref('callRooms').once('value');
+                const rooms = snap.val();
+                if (!rooms || typeof rooms !== 'object') {
+                    box.innerHTML = '<p class="text-gray-400 text-center py-2">لا توجد غرف حالياً</p>';
+                    return;
+                }
+                const now = Date.now();
+                const entries = Object.entries(rooms);
+                box.innerHTML = entries.map(([roomId, data]) => {
+                    const parts = (data && data.participants) || {};
+                    const aliveCount = Object.values(parts).filter(v => v && (now - (v.updatedAt || 0) < 45000)).length;
+                    return `
+                        <div class="flex items-center justify-between gap-2 bg-white dark:bg-[#111b21] rounded-xl px-3 py-2 border border-gray-200/60 dark:border-gray-700/50">
+                            <div class="min-w-0">
+                                <p class="font-bold truncate" dir="ltr">${escapeHtml(roomId)}</p>
+                                <p class="text-[10px] ${aliveCount > 0 ? 'text-emerald-500' : 'text-amber-500'}">${aliveCount > 0 ? `${aliveCount} متصل` : 'فارغة / منتهية'}</p>
+                            </div>
+                            <button type="button" onclick="adminDeleteCallRoom('${escapeHtml(roomId)}')" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-bold shrink-0">مسح</button>
+                        </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                box.innerHTML = '<p class="text-red-500 text-center py-2">تعذر تحميل الغرف</p>';
+            }
+        }
+
+        async function adminDeleteCallRoom(roomId) {
+            if (!firebaseReady || !rtdb || !roomId) return;
+            try {
+                await rtdb.ref(`callRooms/${sKey(roomId)}`).remove();
+                callsLog = callsLog.filter(x => !(x.dir === 'غرفة' && extractRoomIdFromInput(x.peerKey) === sKey(roomId)));
+                if (callsStorageKey()) localStorage.setItem(callsStorageKey(), JSON.stringify(callsLog));
+                renderCalls();
+                showToast(`تم مسح الغرفة ${roomId}`);
+                adminLoadCallRooms();
+            } catch (e) {
+                showToast('تعذر مسح الغرفة');
+            }
+        }
+
+        async function adminDeleteAllCallRooms() {
+            if (!firebaseReady || !rtdb) return showToast('يتطلب اتصال Firebase');
+            try {
+                await rtdb.ref('callRooms').remove();
+                callsLog = callsLog.filter(x => x.dir !== 'غرفة');
+                if (callsStorageKey()) localStorage.setItem(callsStorageKey(), JSON.stringify(callsLog));
+                renderCalls();
+                showToast('تم مسح جميع الغرف');
+                adminLoadCallRooms();
+            } catch (e) {
+                showToast('تعذر مسح الغرف');
+            }
+        }
+
+
+        // Status, Group, QR, UI helpers
+        function formatRemainingTime(expiresAt) {
+            const rem = Math.max(0, expiresAt - Date.now());
+            const mins = Math.ceil(rem / 60000);
+            if (mins >= 60) {
+                const h = Math.floor(mins / 60);
+                const m = mins % 60;
+                return `تختفي خلال ${h}س ${m}د`;
+            }
+            return `تختفي خلال ${mins} دقيقة`;
+        }
+        function pruneExpiredStatuses() {
+            const now = Date.now();
+            const expired = statusesList.filter(s => (s.expiresAt || 0) <= now);
+            statusesList = statusesList.filter(s => (s.expiresAt || 0) > now);
+            if (firebaseReady && rtdb && expired.length) {
+                expired.forEach(s => {
+                    if (s.key) rtdb.ref(`statuses/${s.key}`).remove().catch(() => {});
+                });
+            }
+        }
+        function listenToStatuses() {
+            if (!firebaseReady || !rtdb) {
+                pruneExpiredStatuses();
+                renderStatuses();
+                return;
+            }
+            if (statusesRef) statusesRef.off();
+            statusesRef = rtdb.ref('statuses');
+            statusesRef.on('value', snap => {
+                const val = snap.val() || {};
+                const now = Date.now();
+                const arr = [];
+                Object.entries(val).forEach(([k, v]) => {
+                    if (!v) return;
+                    if ((v.expiresAt || 0) <= now) {
+                        rtdb.ref(`statuses/${k}`).remove().catch(() => {});
+                    } else {
+                        arr.push({ key: k, ...v });
+                    }
+                });
+                arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                statusesList = arr;
+                renderStatuses();
+            });
+        }
+        setInterval(() => {
+            pruneExpiredStatuses();
+            renderStatuses();
+            cleanupEmptyCallRooms();
+        }, 30000);
+        function openCreateStatusModal() {
+            draftStatusPhoto = null;
+            document.getElementById('status-text-input').value = '';
+            document.getElementById('status-photo-input').value = '';
+            document.getElementById('status-photo-preview-wrap').classList.add('hidden');
+            document.getElementById('create-status-modal').classList.remove('hidden');
+        }
+        function closeCreateStatusModal() { document.getElementById('create-status-modal').classList.add('hidden'); }
+        function handleStatusPhotoChange(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 800;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    draftStatusPhoto = canvas.toDataURL('image/jpeg', 0.72);
+                    document.getElementById('status-photo-preview').src = draftStatusPhoto;
+                    document.getElementById('status-photo-preview-wrap').classList.remove('hidden');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        function clearStatusPhotoDraft() {
+            draftStatusPhoto = null;
+            document.getElementById('status-photo-input').value = '';
+            document.getElementById('status-photo-preview-wrap').classList.add('hidden');
+        }
+        async function publishStatus() {
+            if (!currentUser) return showToast('سجل الدخول أولاً');
+            const text = document.getElementById('status-text-input').value.trim();
+            if (!text && !draftStatusPhoto) return showToast('اكتب حالة أو صوّر صورة');
+            const now = Date.now();
+            const statusObj = {
+                ownerKey: getCurrentUserKey(),
+                name: currentUser.name,
+                avatar: currentUser.name.charAt(0),
+                color: currentUser.color || 'bg-wa-green',
+                text,
+                photo: draftStatusPhoto || null,
+                createdAt: now,
+                expiresAt: now + STATUS_TTL_MS
+            };
+            if (firebaseReady && rtdb) {
+                try {
+                    const ref = rtdb.ref('statuses').push();
+                    await ref.set(statusObj);
+                } catch (e) {
+                    statusesList.unshift({ key: 'local_' + now, ...statusObj });
+                    renderStatuses();
+                }
+            } else {
+                statusesList.unshift({ key: 'local_' + now, ...statusObj });
+                renderStatuses();
+            }
+            closeCreateStatusModal();
+            showToast('تم نشر الحالة وستختفي بعد ساعتين');
+        }
+        function renderStatuses() {
+            const box = document.getElementById('status-list');
+            if (!box) return;
+            if (!statusesList.length) {
+                box.innerHTML = '<p class="text-xs text-gray-400 text-center py-6">لا توجد حالات نشطة حالياً</p>';
+                return;
+            }
+            box.innerHTML = statusesList.map((s, i) => `
+                <div onclick="openStatusModal(${i})" class="flex items-center gap-3.5 cursor-pointer">
+                    <div class="w-12 h-12 rounded-full ring-2 ring-wa-green p-0.5 shrink-0">
+                        <div class="w-full h-full rounded-full ${s.color || 'bg-wa-green'} text-white font-bold flex items-center justify-center overflow-hidden">
+                            ${s.photo ? `<img src="${s.photo}" class="w-full h-full object-cover">` : escapeHtml(s.avatar || s.name?.charAt(0) || 'N')}
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-bold text-sm truncate">${escapeHtml(s.name || 'مستخدم')}</h4>
+                        <p class="text-xs text-gray-500 truncate">${escapeHtml(s.text || 'صورة حالة')}</p>
+                        <p class="text-[10px] text-wa-green font-semibold">${formatRemainingTime(s.expiresAt || 0)}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+        function openStatusModal(i) {
+            const s = statusesList[i];
+            if (!s) return;
+            document.getElementById('status-modal-name').textContent = s.name || 'مستخدم';
+            document.getElementById('status-modal-time').textContent = formatRemainingTime(s.expiresAt || 0);
+            const av = document.getElementById('status-modal-avatar');
+            av.textContent = s.avatar || s.name?.charAt(0) || 'N';
+            av.className = `w-10 h-10 rounded-full flex items-center justify-center font-bold ${s.color || 'bg-wa-green'}`;
+            const img = document.getElementById('status-modal-image');
+            if (s.photo) {
+                img.src = s.photo;
+                img.classList.remove('hidden');
+            } else {
+                img.src = '';
+                img.classList.add('hidden');
+            }
+            document.getElementById('status-modal-content').textContent = s.text || '';
+            document.getElementById('status-modal').classList.remove('hidden');
+        }
+        function closeStatusModal() { document.getElementById('status-modal').classList.add('hidden'); }
+        function switchTab(t) { ['chats','status','calls'].forEach(x => { document.getElementById(`view-${x}`).classList.toggle('hidden', x !== t); document.getElementById(`tab-${x}`).classList.toggle('tab-active', x === t); }); if (t === 'calls') { cleanupEmptyCallRooms(); renderCalls(); } }
+        function handleFabClick() { openSelectContactScreen(); }
+        function openSelectContactScreen() { document.getElementById('select-contact-screen').classList.remove('hidden'); document.getElementById('contacts-count-label').textContent = `${chats.length} جهات اتصال`; document.getElementById('contacts-on-none-list').innerHTML = chats.map(c => `<div onclick="closeSelectContactScreen();openChat('${c.id}')" class="px-4 py-3 cursor-pointer hover:bg-gray-100 dark:hover:bg-[#182229]"><p class="font-bold text-sm">${escapeHtml(c.name)}</p></div>`).join(''); }
+        function closeSelectContactScreen() { document.getElementById('select-contact-screen').classList.add('hidden'); }
+        function openCreateGroupModal() { groupModalMode = 'group'; document.getElementById('group-modal-title').textContent = 'إنشاء مجموعة'; document.getElementById('group-desc-wrap').classList.add('hidden'); document.getElementById('group-modal').classList.remove('hidden'); }
+        function openCreateCommunityModal() { groupModalMode = 'community'; document.getElementById('group-modal-title').textContent = 'إنشاء مجتمع'; document.getElementById('group-desc-wrap').classList.remove('hidden'); document.getElementById('group-modal').classList.remove('hidden'); }
+        function closeGroupModal() { document.getElementById('group-modal').classList.add('hidden'); }
+        function handleCreateGroupOrCommunity(e) { e.preventDefault(); const name = document.getElementById('group-name-input').value.trim(); if (!name) return; chats.unshift({ id: 'grp_' + Date.now(), name, avatar: name.charAt(0), color: 'bg-teal-600', status: 'مجموعة', unread: 0, lastTime: nowTime(), messages: [] }); saveChats(); renderChats(); closeGroupModal(); closeSelectContactScreen(); }
+        function openAddToGroupModal(t) { document.getElementById('add-trio-modal').classList.remove('hidden'); switchTrioTab(t); }
+        function closeAddToGroupModal() { document.getElementById('add-trio-modal').classList.add('hidden'); }
+        function switchTrioTab(t) { document.getElementById('trio-panel-contacts').classList.toggle('hidden', t !== 'contacts'); document.getElementById('trio-panel-qr').classList.toggle('hidden', t !== 'qr'); document.getElementById('trio-panel-contacts').innerHTML = chats.map(c => `<button onclick="createTrio('${escapeHtml(c.name)}')" class="w-full p-2.5 rounded-xl bg-gray-100 dark:bg-[#111b21] text-right text-xs font-bold">${escapeHtml(c.name)}</button>`).join(''); }
+        function createTrio(third) { const src = chats.find(c => c.id === activeChatId); if (!src) return; chats.unshift({ id: 'trio_' + Date.now(), name: `${src.name} و ${third}`, avatar: '٣', color: 'bg-teal-600', status: 'محادثة ثلاثية', unread: 0, lastTime: nowTime(), messages: [] }); saveChats(); renderChats(); closeAddToGroupModal(); }
+        function handleTrioManualQr() { const raw = document.getElementById('trio-qr-input').value.trim(); if (raw.startsWith('NONE|')) createTrio(raw.split('|')[2] || 'عضو'); }
+        let qrScannerInstance = null;
+        function getMyInvitePayload() {
+            const key = getCurrentUserKey() || sKey(currentUser.id);
+            return `NONE|${key}|${currentUser.id}|${encodeURIComponent(currentUser.name || '')}|${encodeURIComponent(currentUser.identifier || '')}|${currentUser.color || 'bg-emerald-600'}`;
+        }
+        function openQrModal(t = 'my') {
+            if (!currentUser) return;
+            document.getElementById('qr-user-name').textContent = currentUser.name;
+            document.getElementById('qr-user-phone').textContent = currentUser.identifier || '';
+            document.getElementById('qr-user-id-label').textContent = `${currentUser.id} • ${getCurrentUserKey()}`;
+            const box = document.getElementById('my-qr-code');
+            box.innerHTML = '';
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(box, { text: getMyInvitePayload(), width: 184, height: 184 });
+            }
+            document.getElementById('qr-modal').classList.remove('hidden');
+            switchQrTab(t);
+        }
+        async function stopQrScanner() {
+            if (qrScannerInstance) {
+                try { await qrScannerInstance.stop(); } catch (e) {}
+                try { await qrScannerInstance.clear(); } catch (e) {}
+                qrScannerInstance = null;
+            }
+        }
+        async function startQrScanner() {
+            await stopQrScanner();
+            const el = document.getElementById('qr-reader');
+            if (!el || typeof Html5Qrcode === 'undefined') return;
+            try {
+                qrScannerInstance = new Html5Qrcode('qr-reader');
+                await qrScannerInstance.start(
+                    { facingMode: 'environment' },
+                    { fps: 10, qrbox: { width: 210, height: 210 } },
+                    async (decodedText) => {
+                        await stopQrScanner();
+                        await addContactFromQrPayload(decodedText);
+                    },
+                    () => {}
+                );
+            } catch (e) {
+                showToast('تعذر فتح الكاميرا لمسح الباركود، يمكنك لصق الكود يدوياً');
+            }
+        }
+        function closeQrModal() { stopQrScanner(); document.getElementById('qr-modal').classList.add('hidden'); }
+        function switchQrTab(t) {
+            document.getElementById('qr-panel-my').classList.toggle('hidden', t !== 'my');
+            document.getElementById('qr-panel-scan').classList.toggle('hidden', t !== 'scan');
+            if (t === 'scan') startQrScanner();
+            else stopQrScanner();
+        }
+        function copyMyInviteCode() {
+            navigator.clipboard?.writeText(getMyInvitePayload());
+            showToast('تم نسخ باركود حسابك');
+        }
+        async function addContactFromQrPayload(rawText) {
+            const raw = String(rawText || '').trim();
+            if (!raw.startsWith('NONE|')) return showToast('كود الباركود غير صالح');
+            const parts = raw.split('|');
+            let keyFromQr = '', idFromQr = '', nameFromQr = '', phoneFromQr = '', colorFromQr = 'bg-emerald-600';
+            if (parts.length >= 6) {
+                [, keyFromQr, idFromQr, nameFromQr, phoneFromQr, colorFromQr] = parts;
+                nameFromQr = decodeURIComponent(nameFromQr || '');
+                phoneFromQr = decodeURIComponent(phoneFromQr || '');
+            } else {
+                [, idFromQr, nameFromQr, phoneFromQr, colorFromQr] = parts;
+                keyFromQr = idFromQr;
+            }
+            if (!currentUser) return;
+            if (!firebaseReady || !rtdb) return showToast('يتطلب اتصال Firebase للتحقق من الحساب');
+
+            const registered = await findRegisteredUser(nameFromQr, phoneFromQr, idFromQr || keyFromQr);
+            if (!registered) return showToast('هذا الحساب غير مسجل على NONE');
+
+            const peerKey = sKey(registered.key || keyFromQr || registered.id);
+            if (peerKey === getCurrentUserKey()) return showToast('لا يمكنك إضافة حسابك لنفسك');
+
+            const verifiedName = registered.name || nameFromQr || 'مستخدم';
+            const verifiedPhone = registered.phone || phoneFromQr || '';
+            const sharedId = 'dm_' + [getCurrentUserKey(), peerKey].sort().join('_');
+
+            let chatObj = chats.find(c => c.id === sharedId);
+            if (!chatObj) {
+                chatObj = {
+                    id: sharedId,
+                    peerKey,
+                    peerId: registered.id || idFromQr,
+                    name: verifiedName,
+                    phone: verifiedPhone,
+                    avatar: verifiedName.charAt(0),
+                    color: colorFromQr || 'bg-emerald-600',
+                    status: 'متصل',
+                    unread: 0,
+                    lastTime: nowTime(),
+                    messages: []
+                };
+                chats.unshift(chatObj);
+                saveChats();
+            }
+            document.getElementById('qr-manual-input').value = '';
+            closeQrModal();
+            closeSelectContactScreen();
+            renderChats();
+            showToast(`تمت إضافة ${verifiedName} ويمكنك الاتصال به الآن`);
+            openChat(sharedId);
+        }
+        async function handleManualQrSubmit() {
+            const raw = document.getElementById('qr-manual-input').value.trim();
+            await addContactFromQrPayload(raw);
+        }
+        function toggleMenu(e) { e.stopPropagation(); document.getElementById('dropdown-menu').classList.toggle('hidden'); }
+        function closeMenu() { document.getElementById('dropdown-menu').classList.add('hidden'); }
+        function toggleChatMenu(e) { e.stopPropagation(); document.getElementById('chat-dropdown-menu').classList.toggle('hidden'); }
+        function closeChatMenu() { document.getElementById('chat-dropdown-menu').classList.add('hidden'); }
+        function showChatInfoToast() { const c = chats.find(x => x.id === activeChatId); if (c) showToast(`${c.name} • ${c.peerKey || ''}`); }
+        function clearCurrentChatMessages() { const c = chats.find(x => x.id === activeChatId); if (c) { c.messages = []; saveChats(); renderMessages(); } }
+        function toggleSearch() { document.getElementById('search-bar').classList.toggle('hidden'); }
+        function filterChats() { renderChats(document.getElementById('search-input').value); }
+        function applyTheme(t) { document.documentElement.classList.toggle('dark', t === 'dark'); localStorage.setItem('none_theme', t); }
+        function toggleTheme() { applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark'); closeMenu(); }
+        function insertEmoji() { const i = document.getElementById('message-input'); i.value += '😊'; i.focus(); }
+        function nowTime() { return new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }); }
+        function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+        function showToast(m) { const el = document.getElementById('toast'); el.textContent = m; el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 2600); }
+    </script>
+</body>
+</html>
